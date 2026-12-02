@@ -1,0 +1,37 @@
+Cotonou 3D — version locale
+
+Ouvre index.html dans un navigateur (Chrome, Edge ou Firefox).
+Le jeu lit ses données dans le dossier data/ :
+  data/personnages.js          les autres personnages (PNJ)
+  data/atlas.js                leurs visages et vêtements
+  data/statue.js               la statue de l'Amazone
+  data/carte.js                la carte de Cotonou (OpenStreetMap)
+  data/voiture.js              la berline de la circulation
+  data/mhcat_joueur.js         le joueur et son catalogue (MakeHuman, animations Mixamo)
+  data/mhcat_joueuse.js        la joueuse et son catalogue
+  data/mhcat_joueuse_robes.js  les robes de la joueuse
+  data/mhcat_kossi.js          Kossi (personnage Mixamo, tenue fixe)
+  data/mhcat_paysanne.js       la paysanne (personnage Mixamo, tenue fixe)
+  data/mhcat_marc.js           Marc (personnage Mixamo, tenue fixe)
+  data/mhcat_*_costumes*.js    les costumes du catalogue
+  data/props.js                les rats et les poubelles
+  data/pnj1.js, pnj2.js        les passants de la ville
+  data/pnj_anims.js            leurs animations (marche, conversations, téléphone…)
+  data/mhcat_maman.js, data/mhcat_maman_anims.js   La maman (personnage jouable)
+  data/village.js              le bélier du village
+  data/ados.js, data/ados_anims.js   les adolescents du terrain de foot et leurs animations
+  data/puits.js                le puits du village, derrière le terrain de foot
+  data/anims2.js               poses de repos, démarche des femmes, se lever d'un siège, gestes de la cantine
+  data/vehicules.js            voitures, motos, casques et skateboard
+  data/mer.js                  thons, poissons, barques, rochers et galets
+  data/mhcat_*_anims.js        les animations de situation (nage, escalier, combat…)
+Une connexion Internet est nécessaire au premier lancement pour charger le moteur 3D (Three.js).
+
+Commandes : Z/W ou flèches pour marcher, Maj pour courir, E ou Espace pour agir.
+G : rendu cinématique du manoir (activé / désactivé). R : coup de poing (appuie plusieurs fois pour enchaîner). Q : esquive. C : ramper (lent et silencieux) ; dans l'eau : plonger. Espace : sauter (quand aucune action n'est proposée), aussi en courant.
+V (ou le bouton 👕) : garde-robe — tenue, chaussures, coiffure, lunettes, sourcils.
+Sur la moto ou dans le bateau : Maj pour accélérer (compteur de vitesse en bas de l'écran).
+Une journée de jeu dure environ une heure ; à minuit, le jeu passe simplement au jour suivant.
+
+L'île du manoir : le bateau attend au ponton, sur la plage après Erevan et l'aéroport (icône blanche sur la carte).
+Dans le manoir : Espace pour sauter (quand aucune action n'est proposée), F pour lancer un caillou dans la piscine.
