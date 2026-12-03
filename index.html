@@ -229,7 +229,10 @@ const DATA_ONLINE={village:"/_blob/460427a0b2cfa153674b7916ec14fb23",enfants1:"/
   const svRestore=async()=>{try{if(localStorage.getItem("cotonou3d-reel"))return;const db=await new Promise((ok,ko)=>{const r=indexedDB.open("cotonou3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=ko});const v=await new Promise(ok=>{const t=db.transaction("s","readonly").objectStore("s").get("main");t.onsuccess=()=>ok(t.result);t.onerror=()=>ok(null)});db.close();if(v)localStorage.setItem("cotonou3d-reel",v)}catch(e){}};
   const boot=()=>{const code=document.getElementById("jeu").textContent;const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc)};
   (async()=>{const T0=performance.now();const tick=setInterval(()=>{if(WD_TOT){msg("Chargement : "+(WD_DONE/1048576).toFixed(0)+" / "+(WD_TOT/1048576).toFixed(0)+" Mo");if(window.drLoad)drLoad(.04+.66*WD_DONE/WD_TOT)}},150);
-    try{await Promise.all(DATA_PARTS.map(([n,v,opt])=>window[v]!==undefined?0:wdLoad(n).then(d=>{window[v]=d}).catch(e=>{if(!opt)throw e;console.warn("donnée optionnelle absente :",n)})))}
+    /* identique à l'application : TOUTES les données du jeu sont prêtes avant le démarrage (aucun modèle de remplacement, aucune apparition tardive).
+       Elles restent ensuite dans l'appareil : les lancements suivants sont immédiats. */
+    try{const req=new Set(DATA_PARTS.filter(p=>!p[2]).map(p=>p[0]));await Promise.all([...DATA_PARTS.map(([n,v,opt])=>window[v]!==undefined?0:wdLoad(n).then(d=>{window[v]=d}).catch(e=>{if(!opt)throw e;console.warn("donnée optionnelle absente :",n)})),
+      ...Object.keys(WD_MAN).filter(n=>!DATA_PARTS.some(p=>p[0]===n)).map(n=>wdLoad(n))])}
     catch(e){clearInterval(tick);msg("Chargement impossible. Vérifie ta connexion puis recharge la page.");console.error(e);return}
     clearInterval(tick);if(window.drLoad)drLoad(.72,"Construction de Cotonou et du village…");await new Promise(r=>setTimeout(r,60));await svRestore();boot()})();
 })();
@@ -11520,7 +11523,7 @@ function fnSub(who,line,dur){let d=document.getElementById("fn-sub");if(!d){d=do
 {const o=actions;actions=function(){const A=o();if(!G||!G.flags||typeof CAN==="undefined"||!CAN.built)return A;
   if((CAN.st==="ground"||CAN.st==="ready"||CAN.st==="carry")&&CAN.n>0&&Math.hypot(P.x*K-CAN.bp[0],P.y*K-CAN.bp[1])<2.6)A.push({x:RU(CAN.bp[0]),y:RU(CAN.bp[1]),r:RU(2.2),label:"Prendre les poissons du panier ("+CAN.n+")",fn:()=>{G.flags.fishBag=(G.flags.fishBag||0)+CAN.n;for(const m of CAN.fish)CAN.bk.remove(m);CAN.fish=[];CAN.n=0;G.flags.canN=0;toast("Tu glisses tes poissons dans un sachet noir. Ça gigote encore là-dedans…")}});
   if(G.flags.fishBag>0&&VIL.mother&&Math.hypot(P.x*K-VIL.mother.p.x,P.y*K-VIL.mother.p.z)<3)A.push({x:RU(VIL.mother.p.x),y:RU(VIL.mother.p.z),r:RU(2.6),label:"Donner les poissons à ta mère",fn:()=>{const n=G.flags.fishBag;G.flags.fishBag=0;G.flags.fishErr=0;G.flags.fishGiven=(G.flags.fishGiven||0)+n;
-    fnSub("Ta mère",n>=3?"« Ah, quand tu veux, tu sais faire ! Ça suffira pour le repas. »":"« C’est tout ? Bon… ça ira pour aujourd’hui. »",5)}});
+    fnSub("Ta mère",n>=3?"« Ah, quand tu veux, tu sais faire ! Ça suffira pour le repas. »":"« C’est tout ? Tchikoyi… Bon… ça ira pour aujourd’hui. »",5)}});
   return A}}
 /* ---------- ombres : plus de scintillement sur les personnages ----------
    la carte d'ombre suit le joueur : on l'aligne sur sa grille de texels, la direction du soleil avance par petits pas, et un léger décalage selon la normale supprime l'acné sur le dos */
@@ -13781,11 +13784,11 @@ function GS_ON(){return true}
 
 /* ===================== Le crocodile : vrai prédateur =====================
    Il dort au soleil, patrouille lentement dans l'eau ou sur la berge, sans jamais tourner en rond. Dès que tu entres dans son champ de vision
-   (devant lui, jusqu'à 16 m) ou que tu passes tout près de son corps, il se fige, tourne la tête, puis fonce : marche haute sur la berge,
+   (devant lui, jusqu'à 28 m) ou que tu passes tout près de son corps, il se fige, tourne la tête, puis fonce : marche haute sur la berge,
    godille dans l'eau, et se jette gueule ouverte. Sa morsure te renverse — même à vélo — et son venin te laisse la vue verdâtre et tremblante :
    tu titubes. Il ne s'éloigne jamais trop de son territoire et ne rentre pas au village. */
 const CRO={list:[],fx:null,psn:0,sway:0};
-const CRO_FOV=Math.cos(75*Math.PI/180),CRO_SEE=16,CRO_NEAR=5.5,CRO_LEASH=120;
+const CRO_FOV=Math.cos(80*Math.PI/180),CRO_SEE=28,CRO_NEAR=7,CRO_LEASH=330;
 {const o=faSpawn;faSpawn=function(){o();for(const A of FA.an)if(A.k==="alli"){A.k="croc";Object.assign(A,{st:"rest",t:3+Math.random()*6,v:0,yr:0,hp:3,tg:null,cd:0,bend:0,rise:0,roll:0,id:CRO.list.length});CRO.list.push(A)}
   try{croRestore()}catch(e){console.warn("croco",e)}}}
 function croAng(a){while(a>Math.PI)a-=6.2832;while(a<-Math.PI)a+=6.2832;return a}
@@ -13819,14 +13822,14 @@ function croTick(dt){if(FA.st!==2||!CRO.list.length)return;const[ox,oz]=vilO(),p
     if(sees&&(A.st==="rest"||A.st==="patrol"||A.st==="back")){A.st="alert";A.t=.32+Math.random()*.25;if(!G.flags.alliSeen){G.flags.alliSeen=1;toast("Attention : un crocodile !")}}
     if(A.st==="rest"){A.t-=dt;jaw=FA_JO*(.25+.1*Math.sin(T*.3+A.id));A.v=0;A.yr*=.9;if(A.t<0){A.tg=croPick(A);if(A.tg){A.st="patrol";A.t=25}else A.t=4}}
     else if(A.st==="patrol"){A.t-=dt;if(!A.tg||A.t<0||Math.hypot(A.tg[0]-A.x,A.tg[1]-A.z)<1.5){A.st="rest";A.t=6+Math.random()*12}else{const ok=croSteer(A,Math.atan2(A.tg[0]-A.x,A.tg[1]-A.z),swim?.95:.6,.75,dt,false);if(!ok){A.tg=croPick(A);if(!A.tg){A.st="rest";A.t=4}}walk=.5}}
-    else if(A.st==="alert"){A.t-=dt;const w=Math.atan2(dx,dz);croSteer(A,w,0,2.2,dt,true);A.neckP=-.12;jaw=FA_JO*.2;if(A.t<0){A.st="chase";A.t=45;A.burst=2.6;A.sta=1;A.neckP=0}}
+    else if(A.st==="alert"){A.t-=dt;const w=Math.atan2(dx,dz);croSteer(A,w,0,2.2,dt,true);A.neckP=-.12;jaw=FA_JO*.2;if(A.t<0){A.st="chase";A.t=150;A.burst=2.6;A.sta=1;A.neckP=0}}
     else if(A.st==="chase"){A.t-=dt;const w=Math.atan2(dx,dz);A.burst=Math.max(0,(A.burst||0)-dt);if(A.sta==null)A.sta=1;if(!A.burst&&dp<8&&A.sta>.45)A.burst=1.6;A.sta=Math.max(0,Math.min(1,A.sta+(A.burst>0?-.3:.1)*dt));const sp=A.burst>0?(swim?5.8:4.7):(swim?3.3:dp>16?2.75:2.45);const ok=croSteer(A,w,sp,swim?2.6:3.0,dt,true);walk=swim?1.2:1.35;jaw=FA_JO*.3;A.rise+=((swim?0:.11)-A.rise)*Math.min(1,dt*6);
       const dh=croAng(w-A.ry);if(dp<2.9&&Math.abs(dh)<.5){A.st="lunge";A.t=0;A.hit=0}
-      else if(A.t<0||dp>50||!prey||Math.hypot(A.x-A.home[0],A.z-A.home[1])>CRO_LEASH-1||(!ok&&A.v<.2&&A.t<40)){A.st="back";A.t=90;A.cd=4}}
+      else if(A.t<0||dp>150||!prey||Math.hypot(A.x-A.home[0],A.z-A.home[1])>CRO_LEASH-1||(!ok&&A.v<.2&&A.t<130)){A.st="back";A.t=90;A.cd=4}}
     else if(A.st==="lunge"){A.t+=dt;const t=A.t;const sp=t<.22?7.2:t<.32?2:0;croSteer(A,Math.atan2(dx,dz),sp,4,dt,true);walk=0;jaw=t<.2?FA_JO*Math.min(1,t/.12):t<.3?FA_JO*(1-(t-.2)/.1):FA_JC;
       A.neckP=t<.22?-.25*Math.min(1,t/.15):t<.3?-.25+.35*(t-.22)/.08:.1;A.shake=t>.3&&t<1.2?Math.sin(t*34)*.35*(1-(t-.3)/.9):0;
-      if(!A.hit&&t>=.24){A.hit=1;A.bit=dp<2.5;if(A.bit)croBite(A)}if(t>1.6){A.neckP=0;A.shake=0;if(!A.bit&&prey&&dp<45){A.st="chase";A.t=35;A.burst=0}else{A.st="back";A.t=90;A.cd=9}}}
-    else if(A.st==="hurt"){A.t-=dt;A.shake=Math.sin(A.t*30)*.4*Math.min(1,A.t);jaw=FA_JO*.9;walk=.3;A.v*=.9;if(A.t<0){A.shake=0;if(dp<45&&prey){A.st="chase";A.t=40;A.burst=1.8;A.sta=Math.max(A.sta||0,.6)}else{A.st="back";A.t=90}}}
+      if(!A.hit&&t>=.24){A.hit=1;A.bit=dp<2.5;if(A.bit)croBite(A)}if(t>1.6){A.neckP=0;A.shake=0;if(!A.bit&&prey&&dp<120){A.st="chase";A.t=120;A.burst=0}else{A.st="back";A.t=90;A.cd=9}}}
+    else if(A.st==="hurt"){A.t-=dt;A.shake=Math.sin(A.t*30)*.4*Math.min(1,A.t);jaw=FA_JO*.9;walk=.3;A.v*=.9;if(A.t<0){A.shake=0;if(dp<120&&prey){A.st="chase";A.t=120;A.burst=1.8;A.sta=Math.max(A.sta||0,.6)}else{A.st="back";A.t=90}}}
     else if(A.st==="back"){A.t-=dt;const ok=croSteer(A,Math.atan2(A.home[0]-A.x,A.home[1]-A.z),swim?1.4:1.1,1.4,dt,true);walk=.7;if(Math.hypot(A.home[0]-A.x,A.home[1]-A.z)<2.5||A.t<0||!ok){A.st="rest";A.t=8+Math.random()*10}}
     if(A.st!=="chase")A.rise+=(0-A.rise)*Math.min(1,dt*4);
     A.ph+=dt*(A.v*3.1+.6);if(A.g.visible){croPose(A,walk,swim&&lacDepth(A.x,A.z)>.7,jaw);const gy=swim?Math.max(faGround(A.x,A.z),LACW-.36):0;A.g.position.set(A.x,gy+A.rise,A.z);A.g.rotation.set(0,A.ry,0)}}}
@@ -14028,9 +14031,9 @@ function gqArrive(){const me=NAME||"Toi",h=gqHealer();if(!h)return;GQ.cined=true
   const C=(lx,y,lz)=>gqW(lx,y,lz);
   cineStart([
     {dur:3.4,cam:k=>C(1.6-k*.4,1.6,D2+GS_VER+3.4-k*.6),look:()=>C(0,1.3,D2),who:"",line:"Les battants de la vieille porte s’ouvrent… tout seuls."},
-    {dur:4,cam:()=>C(.5,1.65,D2+GS_VER+1.6),look:()=>C(h.lx,1.55,h.lz),start:()=>{h.clip="look"},who:"Le guérisseur",line:"« Je t’attendais. Le crocodile de la coulée, n’est-ce pas ? Je le vois dans tes yeux. »"},
-    {dur:4.2,cam:()=>C(-.6,1.6,D2+.2),look:()=>C(0,1.5,D2+GS_VER+.6),start:()=>{h.clip="idle"},who:me,line:"« Il m’a mordu… Depuis, tout devient vert, j’ai la tête qui tourne, je n’arrive plus à marcher droit. »"},
-    {dur:3.6,cam:k=>C(1.2,1.7,D2+GS_VER+1.8),look:()=>C(0,1.3,D2-.6),start:()=>{h.path=[[-1.1,D2-1.0],[-1.5,D2-1.4]];h.endRy=Math.PI*.55;gqPlPath([[0,D2+.2],[.35,.4]],1.2)},who:"Le guérisseur",line:"« Entre. Ne reste pas au soleil. »"},
+    {dur:4,cam:()=>C(.5,1.65,D2+GS_VER+1.6),look:()=>C(h.lx,1.55,h.lz),start:()=>{h.clip="look"},who:"Le guérisseur",line:"« Hmm… Qu’est-ce qui t’amène chez moi, mon enfant ? »"},
+    {dur:4.2,cam:()=>C(-.6,1.6,D2+.2),look:()=>C(0,1.5,D2+GS_VER+.6),start:()=>{h.clip="idle"},who:me,line:"« Un crocodile m’a mordu, près de la coulée… Depuis, tout devient vert, j’ai la tête qui tourne, je n’arrive plus à marcher droit. »"},
+    {dur:3.6,cam:k=>C(1.2,1.7,D2+GS_VER+1.8),look:()=>C(0,1.3,D2-.6),start:()=>{h.path=[[-1.1,D2-1.0],[-1.5,D2-1.4]];h.endRy=Math.PI*.55;gqPlPath([[0,D2+.2],[.35,.4]],1.2)},who:"Le guérisseur",line:"« Je vois… Entre. Ne reste pas au soleil. »"},
     {dur:4.4,cam:()=>C(1.9,1.55,.6),look:()=>C(-.6,1.3,0),start:()=>{h.path=[[.1,-.3]];h.endRy=Math.PI*.18;h.clip="walk";CINE.pl.ry=GS.L.ry+Math.PI*1.1},who:"Le guérisseur",line:"« Bois ça. C’est amer… Ça retiendra le venin, mais pour un temps seulement. »"},
     {dur:3,cam:()=>C(-.4,1.6,1.4),look:()=>C(.35,1.5,.4),start:()=>{h.clip="idle";G.flags.poison=2},who:"",line:"Tu bois la décoction. Le vert se retire un peu de tes yeux, la terre arrête de tanguer."},
     {dur:5.2,cam:()=>C(1.5,1.6,1.3),look:()=>C(.1,1.5,-.2),start:()=>{h.clip="argue"},who:"Le guérisseur",line:"« Pour te guérir pour de bon, il me faut le corps de ce crocodile. Sa graisse et son fiel guérissent ce que ses dents ont fait. »"},
@@ -14291,7 +14294,7 @@ function rflSnd(k){const c=typeof dcAC==="function"?dcAC():null;if(!c||!DCA.nz)r
 /* caméra d'épaule plus proche, la lunette resserre le champ ; le recul relève brièvement la vue */
 {const o=updateCamera;updateCamera=function(dt){o(dt);if(RFL.st!==2)return;const d=Math.min(dt,.05);
   if(BOW.aim&&playerWalk){const dir=bowDir(false),px=P.x*K,pz=P.y*K,gy=groundY(px,pz),fl=new THREE.Vector3(dir.x,0,dir.z).normalize(),rt=new THREE.Vector3(-fl.z,0,fl.x);
-    const want=new THREE.Vector3(px,gy+1.74,pz).addScaledVector(fl,-1.5).addScaledVector(rt,.66).addScaledVector(new THREE.Vector3(0,1,0),-dir.y*.5),look=new THREE.Vector3(px,gy+1.55,pz).addScaledVector(dir,30);
+    const HB=playerWalk.userData.B&&playerWalk.userData.B.Head;let hp=HB?HB.getWorldPosition(new THREE.Vector3()):null;if(!hp||!isFinite(hp.x+hp.y+hp.z)||hp.distanceTo(new THREE.Vector3(px,gy+1.5,pz))>1.5)hp=new THREE.Vector3(px,gy+1.6,pz);if(RFL.cam&&!isFinite(RFL.cam.p.x+RFL.cam.l.x))RFL.cam=null;const want=hp.clone().addScaledVector(fl,-1.75).addScaledVector(rt,.62).add(new THREE.Vector3(0,.2-dir.y*.5,0)),look=hp.clone().addScaledVector(dir,30);
     if(!RFL.cam)RFL.cam={p:camera.position.clone(),l:look.clone()};RFL.cam.p.lerp(want,Math.min(1,d*8));RFL.cam.l.lerp(look,Math.min(1,d*7));camera.position.copy(RFL.cam.p);camera.lookAt(RFL.cam.l);
     if(RFL.kick>0)camera.rotateX(RFL.kick*.05);
     if(!RFL.fovOn){RFL.fovOn=true;RFL.fov0=camera.fov}const f=RFL.fov0*.6;if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*Math.min(1,d*8);camera.updateProjectionMatrix()}}
@@ -16455,34 +16458,45 @@ function a3Apply(g){const u=g&&g.userData;if(!u||!u.mh||!u.a2ok||u.a3||A3.st!==2
   for(const n of A3_LOOP.concat(A3_ONCE)){const c=a2Conv(n,T,n);if(!c)continue;if(A3_LOOP.includes(n))a2CloseLoop(c);const a=u.mixer.clipAction(c);if(A3_ONCE.includes(n)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}u.A[n]=a}}catch(e){console.warn("a3",e)}}
 {const o=updateMeshes;updateMeshes=function(dt){o(dt);try{if(playerWalk&&playerWalk.userData.a2ok&&!playerWalk.userData.a3){if(A3.st===0)a3Load();else if(A3.st===2)a3Apply(playerWalk)}}catch(e){}}}
 /* ---------- le fusil en main (animations fournies) : sortir (B), marcher / courir fusil en main, épauler (V ou clic droit), tirer, ranger (B) ---------- */
-const RF2={mode:"back",t:0,swapA:.5,swapB:.64,pray:0};
-const _r2=[...Array(8)].map(()=>new THREE.Vector3()),_r2q=new THREE.Quaternion(),_r2q2=new THREE.Quaternion(),_r2m=new THREE.Matrix4();
-function rf2Palm(B,L,out){const h=B[L+"Hand"],m=B[L+"HandMiddle1"];h.getWorldPosition(out);if(m)out.lerp(m.getWorldPosition(_r2[7]),.55);return out}
-/* calibrage : dans la pose « prêt » (début du rangement), le fusil va de la paume droite vers la paume gauche ; on mémorise sa place dans le repère de la main droite */
-function rf2Calib(g){const u=g.userData;if(u.rf2off||!u.A.rflAway)return u.rf2off;const B=u.B||(u.B=rideBones(g));if(!B||!B.RightHand||!B.LeftHand)return null;
-  try{u.rf2off=a2Iso(u.mixer.getRoot(),m=>{const a=m.clipAction(u.A.rflAway.getClip());a.play();a.time=0;m.update(0);g.updateMatrixWorld(true);
-    const r=rf2Palm(B,"Right",new THREE.Vector3()),l=rf2Palm(B,"Left",new THREE.Vector3()),fw=l.clone().sub(r).normalize(),up=new THREE.Vector3(0,1,0);up.addScaledVector(fw,-up.dot(fw)).normalize();const x=new THREE.Vector3().crossVectors(up,fw).normalize();
-    const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,up,fw));const pos=r.clone().sub(RF2_G.clone().applyQuaternion(q));
-    const hq=B.RightHand.getWorldQuaternion(new THREE.Quaternion());return{q:hq.invert().multiply(q),p:B.RightHand.worldToLocal(pos.clone())}})}catch(e){console.warn("rf2Calib",e);u.rf2off=null}return u.rf2off}
-const RF2_G=new THREE.Vector3(0,-.07,-.03),RF2_F=new THREE.Vector3(0,-.032,.3);
-function rf2InHand(B,off){const g=BOW.bow;B.RightHand.updateWorldMatrix(true,false);const hq=B.RightHand.getWorldQuaternion(_r2q);g.quaternion.copy(hq).multiply(off.q);g.position.copy(B.RightHand.localToWorld(_r2[0].copy(off.p)));g.updateMatrixWorld(true)}
-/* fusil tenu à deux mains (marche, course, prêt) : il va de la paume droite vers la paume gauche, sans rouler */
-function rf2TwoHand(B,off){rf2InHand(B,off);const g=BOW.bow,r=rf2Palm(B,"Right",_r2[5]),l=rf2Palm(B,"Left",_r2[6]);const fw=l.sub(r);if(fw.lengthSq()<.01)return;fw.normalize();
-  const up=_r2[1].set(0,1,0).applyQuaternion(g.quaternion);up.addScaledVector(fw,-up.dot(fw));if(up.lengthSq()<1e-4)return;up.normalize();const x=_r2[2].crossVectors(up,fw).normalize();
-  g.quaternion.setFromRotationMatrix(_r2m.makeBasis(x,up,fw));g.position.copy(r).sub(_r2[3].copy(RF2_G).applyQuaternion(g.quaternion));g.updateMatrixWorld(true)}
+const RF2={mode:"back",t:0,pray:0,auto:false};
+const _r2=[...Array(10)].map(()=>new THREE.Vector3()),_r2q=new THREE.Quaternion(),_r2q2=new THREE.Quaternion(),_r2m=new THREE.Matrix4(),_r2m2=new THREE.Matrix4();
+/* ---------- le fusil tenu exactement dans les mains de l'animation ----------
+   Les animations fournies (Walk_With_Rifle, Rifle_Run, Firing_Rifle, Rifle_Put_Away) placent les deux mains sur l'arme : la paume droite sur la poignée,
+   la paume gauche sous le fût. On en déduit à chaque image la position du fusil : la poignée dans la main droite, le fût dans la main gauche, le dessus du
+   fusil vers le haut du buste. Les mains ne font ensuite qu'un ajustement de quelques millimètres (doigts refermés sur le bois). */
+const RF2_G=new THREE.Vector3(0,-.075,-.03),RF2_F=new THREE.Vector3(0,-.032,.3);
+const RF2_L=(()=>{const z=RF2_F.clone().sub(RF2_G).normalize(),y=new THREE.Vector3(0,1,0);y.addScaledVector(z,-y.dot(z)).normalize();const x=new THREE.Vector3().crossVectors(y,z).normalize();return new THREE.Matrix4().makeBasis(x,y,z).transpose()})();
+/* le point que serre le poing : même convention que la prise des mains (rflGrip), pour que l'arme tombe exactement dans la main fermée */
+function rf2Palm(B,L,out){const h=B[L+"Hand"],m=B[L+"HandMiddle1"];h.updateWorldMatrix(true,false);h.getWorldPosition(out);const R=typeof bkeHandRest==="function"?bkeHandRest(B,L):null;
+  if(!R||!m){if(m)out.lerp(m.getWorldPosition(_r2[9]),.5);return out}const len=m.getWorldPosition(_r2[9]).distanceTo(out);const q=h.getWorldQuaternion(_r2q2);
+  return out.add(_r2[8].copy(R.F).multiplyScalar(len*.55).addScaledVector(R.N,.03).applyQuaternion(q))}
+function rf2Frame(B,q,p){const r=rf2Palm(B,"Right",_r2[0]),l=rf2Palm(B,"Left",_r2[1]),w=_r2[2].subVectors(l,r);if(w.lengthSq()<1e-4)return false;w.normalize();
+  const t=bowTorso(B),up=_r2[3].copy(t.up).multiplyScalar(.75).addScaledVector(t.rt,.0).add(_r2[4].set(0,.25,0));up.addScaledVector(w,-up.dot(w));if(up.lengthSq()<1e-5)up.set(0,1,0).addScaledVector(w,-w.y);up.normalize();
+  const x=_r2[5].crossVectors(up,w).normalize();_r2m.makeBasis(x,up,w).multiply(RF2_L);q.setFromRotationMatrix(_r2m);p.copy(r).sub(_r2[6].copy(RF2_G).applyQuaternion(q));return true}
+function rf2Put(q,p){const g=BOW.bow;g.quaternion.copy(q);g.position.copy(p);g.updateMatrixWorld(true)}
+function rf2Rel(B,q,p){B.RightHand.updateWorldMatrix(true,false);const hq=B.RightHand.getWorldQuaternion(new THREE.Quaternion());return{q:hq.invert().multiply(q.clone()),p:B.RightHand.worldToLocal(p.clone())}}
+function rf2FromRel(B,R,q,p){B.RightHand.updateWorldMatrix(true,false);B.RightHand.getWorldQuaternion(q).multiply(R.q);p.copy(R.p);B.RightHand.localToWorld(p)}
 function rf2Hands(B,left,right){const g=BOW.bow;const rd=_r2[1].set(0,0,1).applyQuaternion(g.quaternion),ry=_r2[2].set(0,1,0).applyQuaternion(g.quaternion),rx=_r2[3].set(1,0,0).applyQuaternion(g.quaternion),up=_r2[4].set(0,1,0);const t=bowTorso(B);
   if(right){const grip=g.localToWorld(new THREE.Vector3(0,-.078,-.03));rflGrip(B,"Right",grip,rd.clone().multiplyScalar(.72).addScaledVector(ry,-.5).normalize(),rx.clone(),rx.clone().negate().addScaledVector(up,-.6).addScaledVector(t.fw,-.2),[1.2,1.45,1.0],[.55,.8,.55])}
   if(left){const fore=g.localToWorld(RF2_F.clone());rflGrip(B,"Left",fore,rx.clone().negate().multiplyScalar(.65).addScaledVector(rd,.55).normalize(),ry.clone().multiplyScalar(.85).addScaledVector(rx,-.45),up.clone().multiplyScalar(-1).addScaledVector(rx,.35),[.85,.95,.7])}}
+/* calibrage (une fois par personnage) : prise de départ du rangement, et instant où la main droite amène le fusil dans le dos */
+function rf2Calib(g){const u=g.userData;if(u.rf2off||!u.A.rflAway)return u.rf2off;const B=u.B||(u.B=rideBones(g));if(!B||!B.RightHand||!B.LeftHand||!BOW.bow)return null;
+  const sq=BOW.bow.quaternion.clone(),sp=BOW.bow.position.clone(),sv=BOW.strap&&BOW.strap.visible;
+  try{u.rf2off=a2Iso(u.mixer.getRoot(),m=>{const a=m.clipAction(u.A.rflAway.getClip());a.play();const D=a.getClip().duration;a.time=0;m.update(0);g.updateMatrixWorld(true);
+    const q=new THREE.Quaternion(),p=new THREE.Vector3();rf2Frame(B,q,p);const R=rf2Rel(B,q,p);let best=.7,bd=1e9;
+    for(let k=.5;k<=.96;k+=.02){a.time=D*k;m.update(0);g.updateMatrixWorld(true);rf2FromRel(B,R,q,p);rflOnBack(B);const d=p.distanceTo(BOW.bow.position)+.25*q.angleTo(BOW.bow.quaternion);if(d<bd){bd=d;best=k}}
+    return{q:R.q,p:R.p,swap:best}})}catch(e){console.warn("rf2Calib",e);u.rf2off=null}
+  BOW.bow.quaternion.copy(sq);BOW.bow.position.copy(sp);if(BOW.strap)BOW.strap.visible=sv;return u.rf2off}
 function rf2Busy(){return!bowCan()}
 function rf2Set(m){RF2.mode=m;RF2.t=0;try{bowHud()}catch(e){}}
 {const o=bowToggle;RF2.enter=()=>{if(!BOW.aim)o()};bowToggle=function(){if(BOW.aim){o();rf2Set("held");return}if(!bowCan())return;const u=playerWalk&&playerWalk.userData;
   if(!u||!u.A||!u.A.rflAway||!u.A.rflWalk)return o();
-  if(RF2.mode==="back"){rf2Calib(playerWalk);rf2Set("draw");if(!G.flags.rf2Tip){G.flags.rf2Tip=1;toast("Fusil en main. V ou clic droit : épauler · B : le ranger dans le dos")}}
-  else if(RF2.mode==="held")rf2Set("away")}}
+  if(RF2.mode==="back"){rf2Calib(playerWalk);RF2.rel=null;rf2Set("draw");if(!G.flags.rf2Tip){G.flags.rf2Tip=1;toast("Fusil en main. V ou clic droit : épauler · B : le ranger dans le dos")}}
+  else if(RF2.mode==="held"){RF2.rel=null;rf2Set("away")}}}
 function rf2Aim(){if(RF2.mode!=="held"||BOW.aim||!bowCan())return;const was=G.flags.bowTip2;G.flags.bowTip2=1;G.flags.bowTip=1;RF2.enter&&RF2.enter();if(!was)toast("Flèches : viser · Maj ou clic : tirer · V ou clic droit : baisser le fusil")}
 addEventListener("keydown",e=>{if(e.code!=="KeyV"||e.repeat||!started||(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))return;if(!bowHas())return;
-  if(BOW.aim){bowExit();rf2Set("held")}else if(RF2.mode==="held")rf2Aim();else return;e.preventDefault();e.stopImmediatePropagation()},true);
-addEventListener("mousedown",e=>{if(e.button!==2||!started||paused||e.target!==renderer.domElement||!bowHas())return;if(RF2.mode==="held"&&!BOW.aim){rf2Aim();e.preventDefault()}},true);
+  if(BOW.aim){bowExit();rf2Set("held")}else if(RF2.mode==="held")rf2Aim();else if(RF2.mode==="back"&&bowCan()){RF2.auto=true;bowToggle()}else return;e.preventDefault();e.stopImmediatePropagation()},true);
+addEventListener("mousedown",e=>{if(e.button!==2||!started||paused||e.target!==renderer.domElement||!bowHas())return;if(RF2.mode==="held"&&!BOW.aim){rf2Aim();e.preventDefault()}else if(RF2.mode==="back"&&!BOW.aim&&bowCan()){RF2.auto=true;bowToggle();e.preventDefault()}},true);
 addEventListener("mouseup",e=>{if(e.button!==2||!BOW.aim||RF2.mode!=="held")return;bowExit();rf2Set("held")},true);
 addEventListener("contextmenu",e=>{if(bowHas()&&RF2.mode!=="back"&&e.target===renderer.domElement)e.preventDefault()});
 {const o=bowExit;bowExit=function(){o();if(RF2.mode==="held"&&!bowCan())rf2Set("back")}}
@@ -16490,25 +16504,51 @@ bowHud=(()=>{const o=bowHud;return function(){o();try{const u=bowUI();if(!bowHas
   else if(BOW.aim){const n=G.flags.arrows||0;u.h.innerHTML=`🎯 ${n} cartouche${n>1?"s":""} · <b>Flèches</b> : viser · <b>Maj</b> ou <b>clic</b> : tirer · <b>V</b> / <b>clic droit</b> : baisser`}}catch(e){}}})();
 /* animation du corps : marche / course fusil en main, posture d'épaule pendant la visée, sortir / ranger */
 {const o=updatePlayer;updatePlayer=function(dt){o(dt);try{const g=playerWalk,u=g&&g.userData;if(!u||!u.A||!u.A.rflWalk)return;
-  if(RF2.mode!=="back"&&(!bowCan()||(typeof GQ!=="undefined"&&GQ.bowHand))){if(BOW.aim)try{bowExit()}catch(e){}RF2.mode="back";u.force=null;return}
-  RF2.t+=dt;const sp=Math.hypot(P.vx||0,P.vy||0)*K;
+  if(RF2.mode!=="back"&&(!bowCan()||(typeof GQ!=="undefined"&&GQ.bowHand))){if(BOW.aim)try{bowExit()}catch(e){}RF2.mode="back";RF2.auto=false;u.force=null;return}
+  RF2.t+=dt;const sp=Math.hypot(P.vx||0,P.vy||0)*K;if(RF2.auto2){RF2.auto2=false;if(RF2.mode==="held"&&!BOW.aim)rf2Aim()}
   if(BOW.aim){u.force={clip:"rflAim",until:T+.2,ts:0};return}
   if(RF2.mode==="draw"||RF2.mode==="away"){u.force={clip:"rflAway",until:T+.2,ts:0};return}
   if(RF2.mode==="held"){if(P.moving&&sp>.3){if(sp>3.1)u.force={clip:"rflRun",until:T+.2,ts:Math.max(.6,Math.min(1.5,sp/4.1))};else u.force={clip:"rflWalk",until:T+.2,ts:Math.max(.55,Math.min(1.6,sp/1.3))}}else u.force={clip:"rflAway",until:T+.2,ts:0}}}catch(e){}}}
-{const o=updateMeshes;updateMeshes=function(dt){o(dt);try{if(RF2.mode==="back"&&!BOW.aim)return;const g=playerWalk,u=g&&g.userData;if(!u||!u.A||!u.A.rflAway||!BOW.bow||!BOW.bow.visible)return;const B=u.B;if(!B||!B.RightHand)return;
-  const off=rf2Calib(g);if(!off)return;const aw=u.A.rflAway,D=aw.getClip().duration;
-  // temps de l'animation pilotée à la main (sortir = rangement joué à l'envers)
-  let tt=null;if(BOW.aim){const a=u.A.rflAim;if(a&&u.cur==="rflAim"){a.time=a.getClip().duration*.18;u.mixer.update(0);try{bowAimPose(B)}catch(e){}}return}
-  if(RF2.mode==="draw"){const k=Math.min(1,RF2.t/1.35);tt=D*(1-k);if(k>=1)rf2Set("held")}else if(RF2.mode==="away"){const k=Math.min(1,RF2.t/1.5);tt=D*k;if(k>=1){rf2Set("back");u.force=null}}else if(RF2.mode==="held"&&u.cur==="rflAway")tt=0;
-  if(tt!=null&&u.cur==="rflAway"){aw.time=Math.min(D-1e-3,tt);u.mixer.update(0)}g.updateMatrixWorld(true);
-  const k=tt!=null?tt/D:0;
-  // le fusil suit la main droite ; entre deux instants, il passe de la main au dos (et inversement)
-  if(RF2.mode==="back")return;
-  if(k>=RF2.swapB){rflOnBack(B);return}
-  if(RF2.mode==="held")rf2TwoHand(B,off);else rf2InHand(B,off);
-  if(k>RF2.swapA){const p0=BOW.bow.position.clone(),q0=BOW.bow.quaternion.clone();rflOnBack(B);const w=(k-RF2.swapA)/(RF2.swapB-RF2.swapA),e=w*w*(3-2*w);BOW.bow.position.lerpVectors(p0,BOW.bow.position.clone(),e);BOW.bow.quaternion.copy(q0).slerp(BOW.bow.quaternion.clone(),e);BOW.bow.updateMatrixWorld(true)}
+{const _q=new THREE.Quaternion(),_p=new THREE.Vector3(),_q2=new THREE.Quaternion(),_p2=new THREE.Vector3();
+ const o=updateMeshes;updateMeshes=function(dt){o(dt);try{if(RF2.mode==="back"&&!BOW.aim)return;const g=playerWalk,u=g&&g.userData;if(!u||!u.A||!u.A.rflAway||!BOW.bow||!BOW.bow.visible)return;const B=u.B;if(!B||!B.RightHand)return;
+  const C=rf2Calib(g);if(!C)return;const aw=u.A.rflAway,D=aw.getClip().duration;
+  if(BOW.aim){const a=u.A.rflAim;if(a&&u.cur==="rflAim"){a.time=a.getClip().duration*.5;u.mixer.update(0);g.updateMatrixWorld(true);try{bowAimPose(B)}catch(e){}}return}
+  let tt=null;if(RF2.mode==="draw"){const k=Math.min(1,RF2.t/1.45);tt=D*(1-k);if(k>=1){rf2Set("held");if(RF2.auto){RF2.auto=false;RF2.auto2=true}}}
+  else if(RF2.mode==="away"){const k=Math.min(1,RF2.t/1.55);tt=D*k;if(k>=1){rf2Set("back");u.force=null}}else if(RF2.mode==="held"&&u.cur==="rflAway")tt=0;
+  if(tt!=null&&u.cur==="rflAway"){aw.time=Math.min(D-1e-3,tt);u.mixer.update(0)}g.updateMatrixWorld(true);if(RF2.mode==="back")return;
+  const k=tt!=null&&RF2.mode!=="held"?tt/D:0,ks=C.swap;
+  // tenu à deux mains (prêt, marche, course)
+  if(RF2.mode==="held"){if(rf2Frame(B,_q,_p)){rf2Put(_q,_p);BOW.strap.visible=false;rf2Hands(B,true,true)}return}
+  // sortir / ranger : la main gauche lâche (ou reprend) le fût au début, la main droite porte le fusil jusqu'au dos
+  if(RF2.mode==="away"&&!RF2.rel&&rf2Frame(B,_q,_p))RF2.rel=rf2Rel(B,_q,_p);const R=RF2.rel||C;
+  if(k>=ks+.05){rflOnBack(B);return}
+  rf2FromRel(B,R,_q,_p);
+  if(k<.16&&rf2Frame(B,_q2,_p2)){const w=Math.max(0,Math.min(1,(.16-k)/.1)),e=w*w*(3-2*w);_q.slerp(_q2,e);_p.lerp(_p2,e)}
+  rf2Put(_q,_p);
+  if(k>ks-.05){const p0=_p.clone(),q0=_q.clone();rflOnBack(B);const w=(k-(ks-.05))/.1,e=w*w*(3-2*w);BOW.bow.position.lerpVectors(p0,BOW.bow.position.clone(),e);BOW.bow.quaternion.copy(q0).slerp(BOW.bow.quaternion.clone(),e);BOW.bow.updateMatrixWorld(true)}
   else BOW.strap.visible=false;
-  rf2Hands(B,k<.16,k<RF2.swapA)}catch(e){if(!RF2.err){RF2.err=1;console.warn("rf2",e)}}}}
+  rf2Hands(B,k<.12,k<ks-.03)}catch(e){if(!RF2.err){RF2.err=1;console.warn("rf2",e)}}}}
+/* à l'épaule : la crosse au creux de l'épaule droite, le fût dans la main gauche de l'animation */
+function rf2AimFrame(B,q,p){const t=bowTorso(B),sh=B.RightArm.getWorldPosition(_r2[0]);const pocket=sh.addScaledVector(t.rt,-.07).addScaledVector(t.fw,.06).addScaledVector(t.up,.035);const l=rf2Palm(B,"Left",_r2[1]);
+  const w=_r2[2].subVectors(l,pocket);if(w.lengthSq()<1e-4)return false;w.normalize();const up=_r2[3].copy(t.up).multiplyScalar(.6).add(_r2[4].set(0,.4,0));up.addScaledVector(w,-up.dot(w)).normalize();const x=_r2[5].crossVectors(up,w).normalize();
+  _r2m.makeBasis(x,up,w);q.setFromRotationMatrix(_r2m);p.copy(pocket).addScaledVector(w,.375).addScaledVector(up,.035);return true}
+/* ---------- épauler avec Firing_Rifle : la pose de l'animation, le buste tourne pour viser, le fusil reste dans les deux mains ---------- */
+{const orig=bowAimPose;bowAimPose=function(B){const u=playerWalk.userData;if(!u||!u.A||!u.A.rflAim||u.cur!=="rflAim")return orig(B);
+  const q=new THREE.Quaternion(),p=new THREE.Vector3(),up=new THREE.Vector3(0,1,0),dir=bowDir(true).clone().normalize();playerWalk.updateMatrixWorld(true);
+  const fl=dir.clone().setY(0).normalize(),ax=new THREE.Vector3().crossVectors(up,fl).normalize();
+  // tout le corps pivote pour que le fusil vise (la posture de l'animation reste intacte : pas de buste tordu)
+  if(!rf2AimFrame(B,q,p))return orig(B);{const f=new THREE.Vector3(0,0,1).applyQuaternion(q);playerWalk.rotation.y+=croAng(Math.atan2(dir.x,dir.z)-Math.atan2(f.x,f.z));playerWalk.updateMatrixWorld(true)}
+  for(let it=0;it<3;it++){if(!rf2AimFrame(B,q,p))return orig(B);const f=new THREE.Vector3(0,0,1).applyQuaternion(q);const ye=croAng(Math.atan2(dir.x,dir.z)-Math.atan2(f.x,f.z)),pe=Math.asin(Math.max(-1,Math.min(1,dir.y)))-Math.asin(Math.max(-1,Math.min(1,f.y)));
+    if(B.Spine1)bowRotW(B.Spine1,up,ye*.45);if(B.Spine2)bowRotW(B.Spine2,up,ye*.55);if(B.Spine1)bowRotW(B.Spine1,ax,-pe*.4);if(B.Spine2)bowRotW(B.Spine2,ax,-pe*.6);playerWalk.updateMatrixWorld(true)}
+  // recul : l'épaule recule, la bouche se relève, tout le buste suit (les mains restent sur l'arme)
+  const k=RFL.kick||0;if(k>0&&B.Spine2){bowRotW(B.Spine2,ax,-k*.09);if(B.Spine1)bowRotW(B.Spine1,ax,-k*.03);playerWalk.updateMatrixWorld(true)}
+  rf2AimFrame(B,q,p);rf2Put(q,p);const g=BOW.bow,rd=new THREE.Vector3(0,0,1).applyQuaternion(q),ry=new THREE.Vector3(0,1,0).applyQuaternion(q),rx=new THREE.Vector3(1,0,0).applyQuaternion(q),t1=bowTorso(B);
+  const bp=rflBoltPhase();if(RFL.bolt){RFL.bolt.rotation.z=-1.05*bp.rot;RFL.bolt.position.z=-.03-.088*bp.back}
+  const fore=g.localToWorld(RF2_F.clone());rflGrip(B,"Left",fore,rx.clone().negate().multiplyScalar(.65).addScaledVector(rd,.55).normalize(),ry.clone().multiplyScalar(.85).addScaledVector(rx,-.45),up.clone().multiplyScalar(-1).addScaledVector(rx,.35),[.85,.95,.7]);
+  const grip=g.localToWorld(new THREE.Vector3(0,-.078,-.03));let hand=grip,Fw=rd.clone().multiplyScalar(.72).addScaledVector(ry,-.5).normalize(),Nw=rx.clone();
+  if(bp.hand>0&&RFL.bolt){RFL.bolt.updateMatrixWorld(true);const kn=RFL.bolt.localToWorld(new THREE.Vector3(-.056,-.017,0));hand=grip.clone().lerp(kn,bp.hand);Fw=Fw.lerp(rd.clone().multiplyScalar(.4).addScaledVector(rx,.6),bp.hand).normalize();Nw=Nw.lerp(ry.clone().negate().addScaledVector(rx,.3),bp.hand)}
+  rflGrip(B,"Right",hand,Fw,Nw,rx.clone().negate().addScaledVector(up,-.6).addScaledVector(t1.fw,-.2),[1.2,1.45,1.0],bp.hand>.5?null:[.55,.8,.55]);
+  BOW.qv.visible=false;BOW.nocked.visible=false;BOW.strap.visible=false}}
 /* ---------- l'église : se mettre à genoux et prier, aussi longtemps qu'on veut ---------- */
 const PRY={on:false,st:"",t:0,tt:0,x:0,z:0};
 function pryStart(){const u=playerWalk&&playerWalk.userData;if(!u||!u.A||!u.A.pray){ileFadeDo("Tu t’assois un moment. Le calme de l’église, le chant des oiseaux dehors…",()=>{G.min+=10;G.energy=Math.min(100,(G.energy||0)+5)},{hold:1600});return}
