@@ -1,37 +1,36 @@
-Cotonou 3D — version locale
+COTONOU — VERSION WEB (à mettre en ligne)
+==========================================
 
-Ouvre index.html dans un navigateur (Chrome, Edge ou Firefox).
-Le jeu lit ses données dans le dossier data/ :
-  data/personnages.js          les autres personnages (PNJ)
-  data/atlas.js                leurs visages et vêtements
-  data/statue.js               la statue de l'Amazone
-  data/carte.js                la carte de Cotonou (OpenStreetMap)
-  data/voiture.js              la berline de la circulation
-  data/mhcat_joueur.js         le joueur et son catalogue (MakeHuman, animations Mixamo)
-  data/mhcat_joueuse.js        la joueuse et son catalogue
-  data/mhcat_joueuse_robes.js  les robes de la joueuse
-  data/mhcat_kossi.js          Kossi (personnage Mixamo, tenue fixe)
-  data/mhcat_paysanne.js       la paysanne (personnage Mixamo, tenue fixe)
-  data/mhcat_marc.js           Marc (personnage Mixamo, tenue fixe)
-  data/mhcat_*_costumes*.js    les costumes du catalogue
-  data/props.js                les rats et les poubelles
-  data/pnj1.js, pnj2.js        les passants de la ville
-  data/pnj_anims.js            leurs animations (marche, conversations, téléphone…)
-  data/mhcat_maman.js, data/mhcat_maman_anims.js   La maman (personnage jouable)
-  data/village.js              le bélier du village
-  data/ados.js, data/ados_anims.js   les adolescents du terrain de foot et leurs animations
-  data/puits.js                le puits du village, derrière le terrain de foot
-  data/anims2.js               poses de repos, démarche des femmes, se lever d'un siège, gestes de la cantine
-  data/vehicules.js            voitures, motos, casques et skateboard
-  data/mer.js                  thons, poissons, barques, rochers et galets
-  data/mhcat_*_anims.js        les animations de situation (nage, escalier, combat…)
-Une connexion Internet est nécessaire au premier lancement pour charger le moteur 3D (Three.js).
+Ce dossier contient la version publiable du jeu. Il a exactement le même code, les mêmes modèles,
+les mêmes textures et les mêmes réglages que la version locale. La qualité est identique, seule la
+façon de livrer les fichiers change :
 
-Commandes : Z/W ou flèches pour marcher, Maj pour courir, E ou Espace pour agir.
-G : rendu cinématique du manoir (activé / désactivé). R : coup de poing (appuie plusieurs fois pour enchaîner). Q : esquive. C : ramper (lent et silencieux) ; dans l'eau : plonger. Espace : sauter (quand aucune action n'est proposée), aussi en courant.
-V (ou le bouton 👕) : garde-robe — tenue, chaussures, coiffure, lunettes, sourcils.
-Sur la moto ou dans le bateau : Maj pour accélérer (compteur de vitesse en bas de l'écran).
-Une journée de jeu dure environ une heure ; à minuit, le jeu passe simplement au jour suivant.
+- les données sont en binaire, plus en texte (227 Mo au lieu de 437 Mo, sans aucune perte) ;
+- aucun fichier ne dépasse 24 Mo (compatible avec Cloudflare Pages) ;
+- au démarrage, seuls 16 Mo sont téléchargés, et les autres zones arrivent en arrière-plan ;
+- après la première visite, tout est gardé sur l'appareil : le jeu se relance instantanément,
+  même hors connexion ;
+- le jeu peut s'installer comme une application (bouton « Installer » du navigateur, ou
+  « Ajouter à l'écran d'accueil » sur téléphone).
 
-L'île du manoir : le bateau attend au ponton, sur la plage après Erevan et l'aéroport (icône blanche sur la carte).
-Dans le manoir : Espace pour sauter (quand aucune action n'est proposée), F pour lancer un caillou dans la piscine.
+METTRE EN LIGNE GRATUITEMENT (Cloudflare Pages)
+1. Crée un compte gratuit sur dash.cloudflare.com
+2. Va dans « Workers & Pages » > « Créer » > « Pages » > « Charger des fichiers » (Direct Upload)
+3. Donne un nom au projet, puis glisse-dépose CE DOSSIER entier (cotonou-web)
+4. Ton jeu est en ligne à l'adresse https://le-nom-choisi.pages.dev
+Le fichier _headers est déjà prêt : les données sont mises en cache pour un an chez les joueurs.
+
+TESTER SUR TON ORDINATEUR
+Un double-clic sur index.html ne marche pas pour cette version : les navigateurs interdisent
+de lire des fichiers binaires sans serveur. Utilise lancer-windows.bat ou lancer-mac-linux.command
+(il faut Python, gratuit sur python.org), puis ouvre http://localhost:8000
+Pour jouer en double-cliquant, garde la version locale (cotonou-jeu).
+
+SAUVEGARDES
+- La partie est sauvegardée toutes les 20 secondes, et quand tu quittes ou changes d'onglet.
+- Ctrl+S sauvegarde tout de suite.
+- Il y a une double copie dans le navigateur, restaurée automatiquement si l'une se perd.
+- « Exporter ma partie » / « Importer une partie » (écran d'accueil) : pour garder un fichier
+  de ta partie, ou pour la reprendre sur un autre appareil ou un autre navigateur.
+
+À METTRE DANS LES CRÉDITS AVANT LA PUBLICATION : « Carte : © contributeurs OpenStreetMap ».

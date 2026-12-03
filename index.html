@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1B1206">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dahomey Rising · La Porte du Non-Retour</title>
@@ -181,16 +187,37 @@ kbd{display:inline-block;min-width:24px;padding:1px 6px;margin-right:8px;border-
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/FXAAShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="lib/fflate.js"></script>
+<script>
+/* Données du jeu en binaire : chargement parallèle, décompression sans perte, aucune conversion de qualité. */
+const WD_MAN={"ados":{"v":"ADOS","j":"data/ados.6d19124024.json","c":[["data/ados.0.9863748441.bin.gz",1,7014396]],"s":7014426},"ados_anims":{"v":"ADOS_ANIMS","j":"data/ados_anims.635e995e57.json","c":[["data/ados_anims.0.5fe91f173d.bin.gz",1,2126541]],"s":2139646},"anims2":{"v":"ANIMS2","j":"data/anims2.14d98cdd1e.json","c":[["data/anims2.0.822db4d4b4.bin.gz",1,3152362]],"s":3153092},"anims3":{"v":"ANIMS3","j":"data/anims3.0eda250896.json","c":[["data/anims3.0.9cf0822f44.bin.gz",1,381650]],"s":381870},"arc":{"v":"ARC","j":"data/arc.af879775b9.json","c":[["data/arc.0.4c36deef68.bin",0,774128]],"s":774192},"atlas":{"v":"GLB_ATLAS","j":"data/atlas.0e92cb4f7c.json","c":[["data/atlas.0.cc74ccbb9c.bin",0,1080923]],"s":1080962},"bioguera":{"v":"BIOGUERA","j":"data/bioguera.c030cf49b2.json","c":[["data/bioguera.0.0212b931a7.bin.gz",1,3284857]],"s":3284923},"carte":{"v":"OSM","j":"data/carte.df3ba0cb87.json","c":[],"s":872193},"dahomey":{"v":"DAH_P","j":"data/dahomey.1985ef1dda.json","c":[["data/dahomey.0.c92fb44aac.bin.gz",1,16047340],["data/dahomey.1.fdbde97bbb.bin.gz",1,9334974]],"s":25383230},"enfants1":{"v":"ENFANTS_1","j":"data/enfants1.7cb75ad603.json","c":[["data/enfants1.0.1230c3d05e.bin.gz",1,6526032]],"s":6526135},"enfants2":{"v":"ENFANTS_2","j":"data/enfants2.4e30cc3872.json","c":[["data/enfants2.0.6cf2c37914.bin.gz",1,4197295]],"s":4197362},"faune":{"v":"FAUNE","j":"data/faune.ad8d0bf8c9.json","c":[["data/faune.0.057588d3aa.bin.gz",1,1791711]],"s":1791849},"mer":{"v":"MER","j":"data/mer.dcbd329b40.json","c":[["data/mer.0.e4e5c29a8d.bin.gz",1,2394615]],"s":2394788},"mhcat_joueur":{"v":"MHCAT_joueur","j":"data/mhcat_joueur.f1dcc6ef02.json","c":[["data/mhcat_joueur.0.20615cbba4.bin.gz",1,8751720]],"s":8770070},"mhcat_joueur_anims":{"v":"MHCAT_joueur_anims","j":"data/mhcat_joueur_anims.29ae548595.json","c":[["data/mhcat_joueur_anims.0.11bca0c845.bin.gz",1,7375213]],"s":7375328},"mhcat_joueur_costumes1":{"v":"MHCAT_joueur_costumes1","j":"data/mhcat_joueur_costumes1.8804991a2b.json","c":[["data/mhcat_joueur_costumes1.0.44d789e36e.bin.gz",1,7699697]],"s":7707168},"mhcat_joueur_costumes2":{"v":"MHCAT_joueur_costumes2","j":"data/mhcat_joueur_costumes2.6877bfd959.json","c":[["data/mhcat_joueur_costumes2.0.6eb97721b1.bin.gz",1,2935322]],"s":2942405},"mhcat_joueuse":{"v":"MHCAT_joueuse","j":"data/mhcat_joueuse.29f4466764.json","c":[["data/mhcat_joueuse.0.d049435352.bin.gz",1,6767642]],"s":6779685},"mhcat_joueuse_anims":{"v":"MHCAT_joueuse_anims","j":"data/mhcat_joueuse_anims.a53f08a842.json","c":[["data/mhcat_joueuse_anims.0.2054fe564b.bin.gz",1,7378827]],"s":7378943},"mhcat_joueuse_costumes1":{"v":"MHCAT_joueuse_costumes1","j":"data/mhcat_joueuse_costumes1.182a3309d5.json","c":[["data/mhcat_joueuse_costumes1.0.637e3471d1.bin.gz",1,7701998]],"s":7709469},"mhcat_joueuse_costumes2":{"v":"MHCAT_joueuse_costumes2","j":"data/mhcat_joueuse_costumes2.5386606a2d.json","c":[["data/mhcat_joueuse_costumes2.0.2217e94b3b.bin.gz",1,2935433]],"s":2942516},"mhcat_joueuse_robes":{"v":"MHCAT_joueuse_robes","j":"data/mhcat_joueuse_robes.2370cef833.json","c":[["data/mhcat_joueuse_robes.0.4bc7a041d3.bin.gz",1,5602061]],"s":5615510},"mhcat_kossi":{"v":"MHCAT_kossi","j":"data/mhcat_kossi.24cbbcfa6e.json","c":[["data/mhcat_kossi.0.49ad34e55f.bin.gz",1,2399801]],"s":2399927},"mhcat_kossi_anims":{"v":"MHCAT_kossi_anims","j":"data/mhcat_kossi_anims.aeb73ea781.json","c":[["data/mhcat_kossi_anims.0.b6394578b6.bin.gz",1,2268131]],"s":2268225},"mhcat_maman":{"v":"MHCAT_maman","j":"data/mhcat_maman.c84aae15d6.json","c":[["data/mhcat_maman.0.88445c0d34.bin.gz",1,6209465]],"s":6209591},"mhcat_maman_anims":{"v":"MHCAT_maman_anims","j":"data/mhcat_maman_anims.51bc1c8091.json","c":[["data/mhcat_maman_anims.0.4a708ecda0.bin.gz",1,5309280]],"s":5309396},"mhcat_marc":{"v":"MHCAT_marc","j":"data/mhcat_marc.bff6d5065f.json","c":[["data/mhcat_marc.0.f89a34d134.bin.gz",1,2343513]],"s":2343636},"mhcat_marc_anims":{"v":"MHCAT_marc_anims","j":"data/mhcat_marc_anims.bd4f641233.json","c":[["data/mhcat_marc_anims.0.7e60cc9009.bin.gz",1,5383960]],"s":5384074},"mhcat_paysanne":{"v":"MHCAT_paysanne","j":"data/mhcat_paysanne.e2a858a5ac.json","c":[["data/mhcat_paysanne.0.482978ae62.bin.gz",1,1312924]],"s":1313051},"mhcat_paysanne_anims":{"v":"MHCAT_paysanne_anims","j":"data/mhcat_paysanne_anims.e56be9ecac.json","c":[["data/mhcat_paysanne_anims.0.f60decea0d.bin.gz",1,5794431]],"s":5794547},"moines":{"v":"MOINES","j":"data/moines.a488507761.json","c":[["data/moines.0.8337393f47.bin.gz",1,4187377]],"s":4187505},"parking":{"v":"PARK","j":"data/parking.64d3827761.json","c":[["data/parking.0.35540bf678.bin.gz",1,1687807]],"s":1687948},"personnages":{"v":"GLBDATA","j":"data/personnages.3462c7d3d4.json","c":[["data/personnages.0.b4e33f35f9.bin.gz",1,7223225]],"s":7228733},"pnj1":{"v":"PNJ_1","j":"data/pnj1.61bfe5792b.json","c":[["data/pnj1.0.826b7ef559.bin.gz",1,11112049]],"s":11113349},"pnj10":{"v":"PNJ_10","j":"data/pnj10.9892f5c4b6.json","c":[["data/pnj10.0.2643f09643.bin.gz",1,1988206]],"s":1988257},"pnj11":{"v":"PNJ_11","j":"data/pnj11.41ac1981e6.json","c":[["data/pnj11.0.cfb45fa4ca.bin.gz",1,1220801]],"s":1220847},"pnj2":{"v":"PNJ_2","j":"data/pnj2.8f97e2b79b.json","c":[["data/pnj2.0.632ae59d93.bin.gz",1,10041928]],"s":10043296},"pnj3":{"v":"PNJ_3","j":"data/pnj3.ff60c99665.json","c":[["data/pnj3.0.9bb1d8ab52.bin",0,20971520],["data/pnj3.1.ad91026c60.bin.gz",1,16312339]],"s":37283997},"pnj4":{"v":"PNJ_4","j":"data/pnj4.f10278a70a.json","c":[["data/pnj4.0.d545840ea2.bin.gz",1,1682567]],"s":1682993},"pnj5":{"v":"PNJ_5","j":"data/pnj5.49f79f652c.json","c":[["data/pnj5.0.3d7a3c6222.bin.gz",1,5286613]],"s":5286840},"pnj6":{"v":"PNJ_6","j":"data/pnj6.81b7de74c0.json","c":[["data/pnj6.0.8b3e1a921f.bin.gz",1,218945]],"s":219064},"pnj7":{"v":"PNJ_7","j":"data/pnj7.f0de0d36a3.json","c":[["data/pnj7.0.7dd4af852a.bin.gz",1,4308040]],"s":4308152},"pnj8":{"v":"PNJ_8","j":"data/pnj8.04d64abe26.json","c":[["data/pnj8.0.46acbf80f5.bin.gz",1,5572997]],"s":5573165},"pnj9":{"v":"PNJ_9","j":"data/pnj9.3dc6762123.json","c":[["data/pnj9.0.91d6ba91f4.bin.gz",1,8301247]],"s":8302093},"pnj_anims":{"v":"PNJ_anims","j":"data/pnj_anims.a4204ffd62.json","c":[["data/pnj_anims.0.c8a19b8fea.bin.gz",1,4982674]],"s":4983144},"props":{"v":"PROPS","j":"data/props.30bb4bb3e2.json","c":[["data/props.0.87ab7b2427.bin.gz",1,2357832]],"s":2357968},"puits":{"v":"PUITS","j":"data/puits.b9848c4a72.json","c":[["data/puits.0.652371eeb6.bin.gz",1,278164]],"s":278193},"roi":{"v":"DAH_ROI","j":"data/roi.5e9ae0f787.json","c":[["data/roi.0.8525878e99.bin.gz",1,1187172]],"s":1187217},"statue":{"v":"STATUE","j":"data/statue.9015ca31a8.json","c":[["data/statue.0.47a1b35767.bin.gz",1,777381]],"s":777611},"vehicules":{"v":"VEHS","j":"data/vehicules.e1eec8e713.json","c":[["data/vehicules.0.68123d3d83.bin.gz",1,8708968]],"s":8709304},"village":{"v":"VILLAGE_DATA","j":"data/village.186cb56bb7.json","c":[["data/village.0.0c5e1771c4.bin.gz",1,620943]],"s":621010},"voiture":{"v":"CARDATA","j":"data/voiture.5cf6d17f12.json","c":[["data/voiture.0.37f4f0b0c4.bin.gz",1,346626]],"s":346882}};
+const WD_CACHE={};let WD_DONE=0,WD_TOT=0;
+function wdAB(x){if(typeof x==="string"){const b=atob(x),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer}
+  if(x instanceof ArrayBuffer)return x;if(ArrayBuffer.isView(x))return x.byteOffset===0&&x.byteLength===x.buffer.byteLength?x.buffer:x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength);return x}
+function wdURL(x,mime){if(typeof x==="string")return null;const u=x instanceof ArrayBuffer?new Uint8Array(x):x;if(!mime)mime=u[0]===0x89&&u[1]===0x50?"image/png":u[0]===0x52&&u[1]===0x49?"image/webp":"image/jpeg";return URL.createObjectURL(new Blob([u],{type:mime}))}
+async function wdGet(url,z){const r=await fetch(url);if(!r.ok)throw new Error(url+" "+r.status);
+  if(!z){const b=await r.arrayBuffer();WD_DONE+=b.byteLength;return new Uint8Array(b)}
+  if(typeof DecompressionStream!=="undefined"){const rd=r.body.pipeThrough(new DecompressionStream("gzip")).getReader(),parts=[];let n=0;
+    for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length}const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}WD_DONE+=+(r.headers.get("content-length")||0);return out}
+  const b=new Uint8Array(await r.arrayBuffer());WD_DONE+=b.byteLength;return fflate.gunzipSync(b)}
+function wdLoad(n){if(WD_CACHE[n])return WD_CACHE[n];const M=WD_MAN[n];if(!M)return Promise.reject(new Error("donnée inconnue "+n));WD_TOT+=M.s;
+  return WD_CACHE[n]=(async()=>{const[js,...C]=await Promise.all([fetch(M.j).then(r=>{if(!r.ok)throw new Error(M.j+" "+r.status);return r.json()}),...M.c.map(c=>wdGet(c[0],c[1]))]);
+    const seg=s=>{if(s.length===1){const[k,o,l]=s[0];return C[k].subarray(o,o+l)}let n=0;for(const q of s)n+=q[2];const u=new Uint8Array(n);let p=0;for(const[k,o,l]of s){u.set(C[k].subarray(o,o+l),p);p+=l}return u};
+    const walk=v=>{if(v&&typeof v==="object"){if(Array.isArray(v)){for(let i=0;i<v.length;i++)v[i]=walk(v[i]);return v}
+        if(v.$b)return seg(v.$b);if(v.$u)return wdURL(seg(v.$u),v.t);for(const k in v)v[k]=walk(v[k]);return v}return v};
+    return walk(js)})()}
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/loaders_GLTFLoader.js"></script>
+<script src="lib/shaders_CopyShader.js"></script>
+<script src="lib/shaders_LuminosityHighPassShader.js"></script>
+<script src="lib/shaders_FXAAShader.js"></script>
+<script src="lib/postprocessing_EffectComposer.js"></script>
+<script src="lib/postprocessing_RenderPass.js"></script>
+<script src="lib/postprocessing_ShaderPass.js"></script>
+<script src="lib/postprocessing_UnrealBloomPass.js"></script>
+<script src="lib/utils_SkeletonUtils.js"></script>
 <script>
 /* Chargeur des données : en local, lit data/*.js à côté de la page ; en ligne, lit les fichiers stockés avec la page. */
 const DATA_PARTS=[["personnages","GLBDATA"],["atlas","GLB_ATLAS"],["statue","STATUE"],["carte","OSM"],["voiture","CARDATA"],["props","PROPS",1]];
@@ -201,11 +228,10 @@ const DATA_ONLINE={village:"/_blob/460427a0b2cfa153674b7916ec14fb23",enfants1:"/
   const viaFetch=async(n,v)=>{const u=DATA_ONLINE[n];if(!u)throw new Error("adresse inconnue pour "+n);const r=await fetch(u);if(!r.ok)throw new Error(n+" : "+r.status);window[v]=await r.json()};
   const svRestore=async()=>{try{if(localStorage.getItem("cotonou3d-reel"))return;const db=await new Promise((ok,ko)=>{const r=indexedDB.open("cotonou3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=ko});const v=await new Promise(ok=>{const t=db.transaction("s","readonly").objectStore("s").get("main");t.onsuccess=()=>ok(t.result);t.onerror=()=>ok(null)});db.close();if(v)localStorage.setItem("cotonou3d-reel",v)}catch(e){}};
   const boot=()=>{const code=document.getElementById("jeu").textContent;const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc)};
-  (async()=>{let i=0;for(const[n,v,opt]of DATA_PARTS){msg("Chargement des données… "+(++i)+" / "+DATA_PARTS.length);drLoad(.04+.66*(i-1)/DATA_PARTS.length);
-      if(window[v]!==undefined)continue;
-      const local=location.protocol==="file:"||!DATA_ONLINE[n];
-      try{if(local)await viaScript(n);else await viaFetch(n,v)}catch(e){try{if(local)await viaFetch(n,v);else await viaScript(n)}catch(e2){if(opt){console.warn("donnée optionnelle absente :",n);continue}msg("Impossible de charger « "+n+" ». En local, garde le dossier data/ à côté de index.html.");console.error(e2);return}}}
-    drLoad(.72,"Construction de Cotonou et du village…");await new Promise(r=>setTimeout(r,60));await svRestore();boot()})();
+  (async()=>{const T0=performance.now();const tick=setInterval(()=>{if(WD_TOT){msg("Chargement : "+(WD_DONE/1048576).toFixed(0)+" / "+(WD_TOT/1048576).toFixed(0)+" Mo");if(window.drLoad)drLoad(.04+.66*WD_DONE/WD_TOT)}},150);
+    try{await Promise.all(DATA_PARTS.map(([n,v,opt])=>window[v]!==undefined?0:wdLoad(n).then(d=>{window[v]=d}).catch(e=>{if(!opt)throw e;console.warn("donnée optionnelle absente :",n)})))}
+    catch(e){clearInterval(tick);msg("Chargement impossible. Vérifie ta connexion puis recharge la page.");console.error(e);return}
+    clearInterval(tick);if(window.drLoad)drLoad(.72,"Construction de Cotonou et du village…");await new Promise(r=>setTimeout(r,60));await svRestore();boot()})();
 })();
 </script>
 <script type="text/plain" id="jeu">
@@ -580,7 +606,7 @@ function buildReal(){
         const S=new Mg();S.addGeo(BOXG.clone(),"#3B3733",MX(sx0,1,sz0,13,2,13,ry));S.addGeo(BOXG.clone(),"#4A4540",MX(sx0,2.1,sz0,11,.2,11,ry));
         for(const[lx,lz]of[[-4.5,7.6],[4.5,7.6]]){const wx=sx0+Math.cos(ry)*lx+Math.sin(ry)*lz,wz=sz0-Math.sin(ry)*lx+Math.cos(ry)*lz;S.addGeo(BOXG.clone(),"#6E6860",MX(wx,.5,wz,3.2,1,2,ry));for(let i=0;i<10;i++)FL.addGeo(SPHG.clone(),i%3?"#3E7A35":"#B3203A",MX(wx+(rr()-.5)*2.6,1.15+rr()*.25,wz+(rr()-.5)*1.5,.55,.45,.55))}
         S.mesh(new THREE.MeshLambertMaterial({vertexColors:true}));
-        if(SD){const b64=x=>{const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+        if(SD){const b64=x=>{if(typeof x!=="string")return wdAB(x);const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
           const q=new Uint16Array(b64(SD.pos)),qn=new Int8Array(b64(SD.nor)),id=new Uint32Array(b64(SD.idx)),n=q.length/3,pos=new Float32Array(n*3),nor=new Float32Array(n*3);
           for(let i=0;i<n;i++)for(let k=0;k<3;k++){pos[i*3+k]=SD.mn[k]+q[i*3+k]/65535*(SD.mx[k]-SD.mn[k]);nor[i*3+k]=qn[i*3+k]/127}
           const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("normal",new THREE.BufferAttribute(nor,3));g.setIndex(new THREE.BufferAttribute(id,1));
@@ -2204,7 +2230,7 @@ function animHero(g,moving,t,speed){
 /* ================= Personnages issus des modèles 3D (d'après la planche) ================= */
 const GLBIMG=new Image();GLBIMG.src=GLB_ATLAS;
 let GLBTEX=null;const GLBCACHE={},GLBMATS={},GLBSELF={value:0.3};
-function b64buf(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
+function b64buf(s){if(typeof s!=="string")return wdAB(s);const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
 function glbTex(){if(!GLBTEX){GLBTEX=new THREE.Texture(GLBIMG);GLBTEX.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());GLBTEX.needsUpdate=true}return GLBTEX}
 const GLBOWN={};function glbOwnTex(id){if(!GLBOWN[id]){const im=new Image();const t=new THREE.Texture(im);im.onload=()=>{t.needsUpdate=true};im.src=GLBDATA[id].atlas;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());GLBOWN[id]=t}return GLBOWN[id]}
 function glbMaterial(id,vr,hide){
@@ -2291,7 +2317,7 @@ function glbGeometry(id){
 }
 const HAIRGEO={};
 function glbHairGeo(id,style){const k=id+'|'+style;if(HAIRGEO[k])return HAIRGEO[k];const H=GLBDATA[id].hairs[style];
-  const b64=x=>{const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+  const b64=x=>{if(typeof x!=="string")return wdAB(x);const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
   const q=new Uint16Array(b64(H.pos)),qn=new Int8Array(b64(H.nor)),qc=new Uint8Array(b64(H.col)),id_=new Uint16Array(b64(H.idx)),n=q.length/3;
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
   for(let i=0;i<n;i++)for(let k2=0;k2<3;k2++){pos[i*3+k2]=H.mn[k2]+q[i*3+k2]/65535*(H.mx[k2]-H.mn[k2]);nor[i*3+k2]=qn[i*3+k2]/127;col[i*3+k2]=qc[i*3+k2]/255}
@@ -2402,7 +2428,7 @@ function groundY(x,z){
 }
 function gyCached(o,x,z){const c=o.__gy,tl=o===playerWalk||o===playerMoto?.04:.25;if(c&&Math.abs(c[0]-x)<tl&&Math.abs(c[1]-z)<tl)return c[2];const y=groundY(x,z);o.__gy=[x,z,y];return y}
 function makeMoto(col){return new THREE.Group()}/* première moto du joueur et motos cubiques : supprimées */
-function carGeo(){if(CARGEO)return CARGEO;const D=window.CARDATA;const b64=x=>{const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
+function carGeo(){if(CARGEO)return CARGEO;const D=window.CARDATA;const b64=x=>{if(typeof x!=="string")return wdAB(x);const bin=atob(x),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
   const q=new Uint16Array(b64(D.pos)),qn=new Int8Array(b64(D.nor)),qc=new Uint8Array(b64(D.col)),id=new Uint16Array(b64(D.idx)),n=q.length/3;
   const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
   for(let i=0;i<n;i++)for(let k=0;k<3;k++){pos[i*3+k]=D.mn[k]+q[i*3+k]/65535*(D.mx[k]-D.mn[k]);nor[i*3+k]=qn[i*3+k]/127;col[i*3+k]=qc[i*3+k]/255}
@@ -4338,13 +4364,10 @@ const MH_LAB={male_casualsuit01:"Chemise en jean",male_casualsuit02:"T-shirt ble
 Object.assign(MH_LAB,{culturalibre_hero_suit_1:"Combinaison de héros bleue",culturalibre_hero_suit_2:"Combinaison de héros noire",culturalibre_hero_suit_3:"Combinaison de héros rouge",culturalibre_heroine_suit_2:"Combinaison d’héroïne",donitz_monk_robe:"Robe de moine",donitz_monk_robe_hood:"Capuche relevée",donitz_monk_robe_hood_down:"Capuche baissée",donitz_monk_robe_hood_off:"Capuche dans le dos",joachip_cyborg_suit:"Combinaison cyborg",
   "matcreator_mc-bodysuit-2021":"Combinaison moulante","matcreator_mc-scifi-armor_guardian":"Armure Gardien","matcreator_mc-scifi-armor_helios":"Armure Hélios","matcreator_mc-scifi-armor_jupiter7":"Armure Jupiter","matcreator_mc-skinsuit_2022":"Combinaison seconde peau",rehmanpolanski_viking_boots:"Bottes viking",rehmanpolanski_viking_tunic:"Tunique viking",thegreatengineer_galactic_warrior_uniform:"Uniforme galactique"});
 function mhLabel(k){if(!k)return"Aucune";const n=k.split(":")[1];return MH_LAB[n]||(/eyebrow/.test(n)?"Sourcils "+n.replace(/\D+/g,"").replace(/^0+/,""):n)}
-function mhB64(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
+function mhB64(s){if(typeof s!=="string")return wdAB(s);const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer}
 function mhParse(b64){return new Promise((ok,ko)=>new THREE.GLTFLoader().parse(mhB64(b64),"",ok,ko))}
-function mhImg(b64){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src="data:image/png;base64,"+b64})}
-function mhPart(n,v){if(window[v])return Promise.resolve(window[v]);const local=location.protocol==="file:"||!(typeof DATA_ONLINE!=="undefined"&&DATA_ONLINE[n]);
-  const viaS=()=>new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="data/"+n+".js";sc.onload=()=>window[v]?ok(window[v]):ko(new Error("vide"));sc.onerror=ko;document.head.appendChild(sc)});
-  const viaF=async()=>{const r=await fetch(DATA_ONLINE[n]);if(!r.ok)throw new Error(n+" "+r.status);return window[v]=await r.json()};
-  return(local?viaS():viaF()).catch(()=>local?viaF():viaS())}
+function mhImg(b64){return new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=typeof b64==="string"?"data:image/png;base64,"+b64:wdURL(b64)})}
+function mhPart(n,v){if(window[v])return Promise.resolve(window[v]);return wdLoad(n).then(d=>window[v]=d)}
 function mhBundle(body){if(MH.loading[body])return MH.loading[body];
   return MH.loading[body]=mhPart("mhcat_"+body,"MHCAT_"+body)}
 function mhExtras(body){MH.extra=MH.extra||{};if(MH.extra[body])return MH.extra[body];return MH.extra[body]=mhBundle(body).then(C=>Promise.all((C.extra||[]).map(x=>mhPart(`mhcat_${body}_${x}`,`MHCAT_${body}_${x}`).then(E=>Object.assign(C.items,E.items)).catch(e=>console.warn("catalogue",x,e))))).then(()=>{if(typeof mhCreatorRender==="function")mhCreatorRender()})}
@@ -4566,7 +4589,7 @@ const SIT={tom:null,r2:null,done:null,greet:"",wave:-99};
 
 /* ===================== PNJ de la ville : passants réalistes ===================== */
 const PNJ={ready:false,loading:false,tpl:{},vars:[],clipsSrc:null,srcHips:0,clipCache:{},act:[],lru:{},spT:0,frame:0,max:MOBILE?9:20};
-async function pnjTex(b){return new Promise(res=>{const t=new THREE.TextureLoader().load((b.startsWith("iVBOR")?"data:image/png;base64,":"data:image/jpeg;base64,")+b,()=>res(t),undefined,()=>res(null));t.flipY=false})}
+async function pnjTex(b){return new Promise(res=>{const t=new THREE.TextureLoader().load(typeof b!=="string"?wdURL(b):(b.startsWith("iVBOR")?"data:image/png;base64,":"data:image/jpeg;base64,")+b,()=>res(t),undefined,()=>res(null));t.flipY=false})}
 function pnjMats(root){try{mhFixMats(root)}catch(e){}root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material)){if(!m)continue;if("roughness"in m)m.roughness=Math.max(.82,m.roughness||0);if("metalness"in m)m.metalness=0;m.envMapIntensity=.25;if(m.map)m.map.anisotropy=4;m.needsUpdate=true}})}
 async function pnjAddTpl(id,c,female){const g=await mhParse(c.glb||c.base);const root=g.scene;pnjMats(root);let hips=null;root.traverse(o=>{if(!hips&&o.isBone&&/Hips$/.test(o.name))hips=o});
   {root.updateMatrixWorld(true);let hd=null;root.traverse(o=>{if(!hd&&o.isBone&&/Head$/.test(o.name))hd=o});if(hd){const y=hd.getWorldPosition(new THREE.Vector3()).y;const fem=!!(c.female||female);if(y>.3)root.scale.multiplyScalar((fem?1.49:1.58)/y*({ch17:1.08}[id]||1))}}
@@ -5323,7 +5346,7 @@ function vilSpawn(){if(VIL.spawned||!PNJ.ready)return;VIL.spawned=true;
   VIL.grp2=[];for(const[x,z,ry]of[[24,52,.9],[25.3,53.2,-2.2]]){const n=vNpc("grp2",vPick([],null),x,z,ry,"idle");if(n)VIL.grp2.push(n)}
   vNpc("fruit",vPick([],false),28.6,41.6,2.4,"fruit");
   // chèvres
-  mhPart("village","VILLAGE_DATA").then(d=>new Promise(ok=>new THREE.GLTFLoader().parse(Uint8Array.from(atob(d.ram),c=>c.charCodeAt(0)).buffer,"",ok))).then(gl=>{gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
+  mhPart("village","VILLAGE_DATA").then(d=>new Promise(ok=>new THREE.GLTFLoader().parse(wdAB(d.ram),"",ok))).then(gl=>{gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});
     for(let i=0;i<4;i++){const g=new THREE.Group(),m=THREE.SkeletonUtils.clone(gl.scene);m.scale.setScalar(1.55+i*.08);g.add(m);scene.add(g);const B={};m.traverse(o=>{if(o.isBone)B[o.name]=o});const rest={};for(const k of["upper_arm_L","upper_arm_R","thigh_L","thigh_R","neck_001","neck_002","tail_001"])if(B[k])rest[k]=B[k].quaternion.clone();
       VIL.goats.push({g,B,rest,x:18+i*4,z:-22+i*6,tx:18+i*4,tz:-22+i*6,t:Math.random()*5,graze:0})}}).catch(e=>console.warn("béliers",e));
   // motos garées et taxi-brousse
@@ -17277,6 +17300,11 @@ bqKaly=function(M){const K0=ML.kaly;if(!K0)return;const{x0,x1,z0,z1}=K0,y0=ML.H1
 {const o=updateMeshes;updateMeshes=function(dt){o(dt);try{if(BQ.kalyDisc){BQ.kalyDisc.rotation.y+=dt*.4}}catch(e){}}}
 
 /*ILE-END*/
+</script>
+<script>
+addEventListener("load",()=>setTimeout(async()=>{const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||"")))return;
+  const order=["pnj_anims","pnj1","pnj2","village","enfants1","enfants2","mer","vehicules","pnj3","pnj4","pnj5","pnj6","pnj7","pnj8","pnj9","pnj10","pnj11","anims2","anims3","ados","ados_anims","puits","dahomey","faune"];
+  for(const n of order){if(!WD_MAN[n])continue;try{const M=WD_MAN[n];for(const u of[M.j,...M.c.map(x=>x[0])]){const r=await caches.match(u);if(!r)await fetch(u,{priority:"low"}).catch(()=>{})}}catch(e){}await new Promise(r=>setTimeout(r,400))}},8000));
 </script>
 </body>
 </html>
