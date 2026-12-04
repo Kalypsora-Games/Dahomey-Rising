@@ -197,14 +197,15 @@ function wdAB(x){if(typeof x==="string"){const b=atob(x),u=new Uint8Array(b.leng
 function wdURL(x,mime){if(typeof x==="string")return null;const u=x instanceof ArrayBuffer?new Uint8Array(x):x;if(!mime)mime=u[0]===0x89&&u[1]===0x50?"image/png":u[0]===0x52&&u[1]===0x49?"image/webp":"image/jpeg";return URL.createObjectURL(new Blob([u],{type:mime}))}
 /* téléchargements : 6 à la fois au plus, 5 essais avec attente croissante ; le gzip n'est décompressé que s'il est encore compressé (certains hébergeurs le font déjà) */
 /* file d'attente à priorités : ce que le jeu demande tout de suite (0) passe avant le menu (1), le village (2), Cotonou (3), le reste (4) */
-const WD_Q={n:0,q:[],seq:0},WD_PR={};function wdSlot(n){return new Promise(r=>{if(WD_Q.n<6){WD_Q.n++;r()}else{WD_Q.q.push({r,n,s:WD_Q.seq++})}})}
+let WD_RETRY=0;const WD_Q={n:0,q:[],seq:0},WD_PR={};function wdSlot(n){return new Promise(r=>{if(WD_Q.n<8){WD_Q.n++;r()}else{WD_Q.q.push({r,n,s:WD_Q.seq++})}})}
 function wdFree(){if(!WD_Q.q.length){WD_Q.n--;return}let k=0;for(let i=1;i<WD_Q.q.length;i++){const a=WD_Q.q[i],b=WD_Q.q[k],pa=WD_PR[a.n]??4,pb=WD_PR[b.n]??4;if(pa<pb||(pa===pb&&a.s<b.s))k=i}WD_Q.q.splice(k,1)[0].r()}
 function wdPrio(n,p){if(WD_PR[n]===undefined||p<WD_PR[n])WD_PR[n]=p}
-async function wdFetch(url){let e;for(let k=0;k<5;k++){try{const r=await fetch(url,k?{cache:"reload"}:{});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b;e=new Error(url+" vide")}else e=new Error(url+" "+r.status)}catch(x){e=x}await new Promise(r=>setTimeout(r,700*(k+1)))}throw e}
+/* un morceau qui échoue est redemandé jusqu'à ce qu'il arrive (connexion lente ou coupée) : rien du jeu ne peut manquer */
+async function wdFetch(url){let e,nf=0;for(let k=0;;k++){try{const r=await fetch(url,k?{cache:"reload"}:{});if(r.ok){const b=new Uint8Array(await r.arrayBuffer());if(b.length)return b;e=new Error(url+" vide")}else{e=new Error(url+" "+r.status);if(r.status===404&&++nf>=4)throw e}}catch(x){if(x===e&&nf>=4)throw x;e=x}WD_RETRY++;await new Promise(r=>setTimeout(r,Math.min(15000,600*(k+1))))}}
 async function wdGet(url,z,n){await wdSlot(n);try{const b=await wdFetch(url);WD_DONE+=b.byteLength;if(n)WD_FB[n]=(WD_FB[n]||0)+b.byteLength;if(!z||!(b[0]===0x1f&&b[1]===0x8b))return b;
   if(typeof DecompressionStream!=="undefined"){try{const s=new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"));return new Uint8Array(await new Response(s).arrayBuffer())}catch(e){}}return fflate.gunzipSync(b)}finally{wdFree()}}
 function wdLoad(n,p){wdPrio(n,p===undefined?0:p);if(WD_CACHE[n])return WD_CACHE[n];const M=WD_MAN[n];if(!M)return Promise.reject(new Error("donnée inconnue "+n));WD_TOT+=M.s;
-  return WD_CACHE[n]=(async()=>{const[js,...C]=await Promise.all([fetch(M.j).then(r=>{if(!r.ok)throw new Error(M.j+" "+r.status);return r.json()}),...M.c.map(c=>wdGet(c[0],c[1],n))]);
+  return WD_CACHE[n]=(async()=>{const[js,...C]=await Promise.all([wdFetch(M.j).then(b=>JSON.parse(new TextDecoder().decode(b))),...M.c.map(c=>wdGet(c[0],c[1],n))]);
     const seg=s=>{if(s.length===1){const[k,o,l]=s[0];return C[k].subarray(o,o+l)}let n=0;for(const q of s)n+=q[2];const u=new Uint8Array(n);let p=0;for(const[k,o,l]of s){u.set(C[k].subarray(o,o+l),p);p+=l}return u};
     const walk=v=>{if(v&&typeof v==="object"){if(Array.isArray(v)){for(let i=0;i<v.length;i++)v[i]=walk(v[i]);return v}
         if(v.$b)return seg(v.$b);if(v.$u)return wdURL(seg(v.$u),v.t);for(const k in v)v[k]=walk(v[k]);return v}return v};
@@ -18563,13 +18564,15 @@ function alnRun(){if(ALN.done||!REEL)return;ALN.done=true;const t0=performance.n
 </script>
 <script>
 /* ordre de téléchargement : le personnage du menu d'abord, puis le village (de quoi commencer à jouer), puis Cotonou pendant qu'on joue au village */
+/* ordre de téléchargement : le personnage du menu d'abord, puis tout ce que le village utilise dès le début (ta mère a le corps « joueuse »,
+   les pêcheurs et Charbel sont des habitants, etc. — liste relevée dans le jeu avant la fin de son écran de chargement), puis Cotonou pendant qu'on joue */
 const WD_MENU_M=["mhcat_joueur","mhcat_joueur_anims","anims2","mhcat_joueur_costumes1","anims3","anims4","mhcat_joueur_costumes2"],
   WD_MENU_F=["mhcat_joueuse","mhcat_joueuse_anims","mhcat_joueuse_costumes1","mhcat_joueuse_robes","mhcat_joueuse_costumes2"],
-  WD_VIL=["village","pnj_anims","puits","faune","enfants1","enfants2","ados","ados_anims","moines","mhcat_maman","mhcat_maman_anims","arc","mhcat_paysanne","mhcat_paysanne_anims"],
-  WD_LATE=["dahomey","roi","pnj8","pnj9","bioguera","parking","mhcat_kossi","mhcat_kossi_anims","guns5"];
+  WD_VIL=["pnj_anims","pnj1","pnj2","village","puits","faune","enfants1","enfants2","ados","ados_anims","moines","pnj5","pnj4","pnj6","pnj10","pnj11","pnj7","vehicules","mhcat_marc","mhcat_paysanne","mer","mhcat_maman","mhcat_maman_anims","arc","mhcat_paysanne_anims","mhcat_marc_anims"],
+  WD_LATE=["dahomey","roi","pnj8","pnj9","bioguera","parking","mhcat_kossi","mhcat_kossi_anims","guns5","pnj3"];
 function wdFem(){try{return typeof mhBody==="function"&&mhBody()==="joueuse"}catch(e){return false}}
-function wdNeed(all){if(all)return Object.keys(WD_MAN).filter(n=>!WD_LATE.includes(n));const F=wdFem();return(F?WD_MENU_F.concat(["anims2","anims3","anims4"]):WD_MENU_M).concat(WD_VIL).filter(n=>WD_MAN[n])}
-function wdBack(){const L=(a,p)=>a.forEach(n=>{if(WD_MAN[n])wdLoad(n,p).catch(()=>{})});L(WD_MENU_M,1);L(WD_MENU_F,2);L(WD_VIL,2);
+function wdNeed(all){if(all)return Object.keys(WD_MAN).filter(n=>!WD_LATE.includes(n));return WD_MENU_M.concat(WD_MENU_F,WD_VIL).filter(n=>WD_MAN[n])}
+function wdBack(){const L=(a,p)=>a.forEach(n=>{if(WD_MAN[n])wdLoad(n,p).catch(()=>{})});const F=wdFem();L(F?WD_MENU_F:WD_MENU_M,1);L(F?WD_MENU_M:WD_MENU_F,2);L(WD_VIL,2);
   const done=new Set(WD_MENU_M.concat(WD_MENU_F,WD_VIL,WD_LATE));L(Object.keys(WD_MAN).filter(n=>!done.has(n)),3);L(WD_LATE,4)}
 function wdGate(cb){let inV=false;try{inV=typeof vilIn==="function"&&vilIn(P.x*K,P.y*K)}catch(e){}const need=wdNeed(!window.__wdNew&&!inV);const left=need.filter(n=>!WD_OK[n]);if(!left.length)return false;
   let d=document.getElementById("wdgate");if(!d){d=document.createElement("div");d.id="wdgate";d.innerHTML='<style>#wdgate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:rgba(10,6,2,.72);font-family:system-ui,Arial;color:#FFF3DD}#wdgate .wdg-b{width:min(460px,86vw);text-align:center}#wdgate h3{margin:0 0 6px;font:700 20px Georgia,serif;color:#F3C35B}#wdgate .wdg-t{font-size:14px;opacity:.85;margin-bottom:14px}#wdgate .wdg-p{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}#wdgate .wdg-p i{display:block;height:100%;width:0;background:linear-gradient(90deg,#B8862F,#F3C35B);transition:width .3s}#wdgate .wdg-m{font-size:13px;margin-top:8px;opacity:.8}</style><div class="wdg-b"><h3>Préparation de la partie…</h3><div class="wdg-t">Ton personnage et le village finissent de se télécharger. Cotonou continue en arrière-plan pendant que tu joues.</div><div class="wdg-p"><i></i></div><div class="wdg-m"></div></div>';document.body.appendChild(d)}
