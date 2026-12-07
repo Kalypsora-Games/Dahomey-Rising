@@ -7,6 +7,18 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<script>/* maj-22 : un seul domaine pour toutes les mises à jour — une adresse *.vercel.app renvoie vers dahomeyrising.kalypsora.com en emportant la sauvegarde ;
+   à l'arrivée, la partie transférée est gardée si elle est plus avancée que celle du domaine (l'autre reste en copie). ?stay=1 pour rester sur l'adresse Vercel. */
+(function(){try{var H="dahomeyrising.kalypsora.com",K="cotonou3d-reel",h=location.hostname;
+  var prog=function(x){return x&&x.G?((x.G.day||0)*1440+(x.G.min||0)+((x.G.journal&&x.G.journal.length)||0)*30):-1};
+  var m=location.hash.match(/svmig=([^&]+)/);
+  if(m){try{var t=decodeURIComponent(m[1]),d=JSON.parse(t);if(d&&d.G){var cs=null;try{cs=localStorage.getItem(K)}catch(e){}var c=null;try{c=JSON.parse(cs||"null")}catch(e){}
+      if(!c||prog(d)>prog(c)){if(cs)localStorage.setItem(K+"-avant-transfert",cs);localStorage.setItem(K,t)}else localStorage.setItem(K+"-transferee",t)}}catch(e){}
+    history.replaceState(null,"",location.pathname+location.search)}
+  if(/\.vercel\.app$/.test(h)&&!/[?&]stay=1/.test(location.search)&&window.fetch){
+    fetch("https://"+H+"/manifest.webmanifest",{mode:"no-cors",cache:"no-store"}).then(function(){var s=null;try{s=localStorage.getItem(K)}catch(e){}
+      var u="https://"+H+"/"+location.search;if(s)u+="#svmig="+encodeURIComponent(s);location.replace(u)}).catch(function(){})}}catch(e){}})();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dahomey Rising · La Porte du Non-Retour</title>
@@ -2537,7 +2549,7 @@ function newGame(){
   G.journal.push({d:1,t:"07:30",text:"Tu commences ta vie à Akpakpa, avec 2 000 F et une vieille moto."});
 }
 function save(){try{localStorage.setItem("cotonou3d-reel",JSON.stringify({G,P:{x:P.x,y:P.y,ang:P.ang,onMoto:false},MOTO:{x:MOTO.x,y:MOTO.y,angle:MOTO.angle,fuel:MOTO.fuel,kpayo:MOTO.kpayo,kdist:MOTO.kdist,klimit:MOTO.klimit},LOOK,NAME}))}catch(e){}}
-function loadSave(){try{const s=JSON.parse(localStorage.getItem("cotonou3d-reel")||"null");return s&&s.G?s:null}catch(e){return null}}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem("cotonou3d-reel")||"null");if(s&&s.G){try{if(typeof svFill==="function")svFill(s.G)}catch(e){}return s}return null}catch(e){return null}}
 
 /* ================= PNJ importants ================= */
 const NPCS=[];/* les tout premiers personnages (Codjo, Mama Rosine, Ulrich, Papa Hounkpè, Mama Dossou, Afi, Djamal, le pompiste) ont été retirés du jeu */
@@ -19017,6 +19029,18 @@ function cm22Hit(x,z,y,drv,SL){if(cm22Bld(x,z,y))return true;const X=RU(x),Y=RU(
 /* la mer : ouverte à la nage partout (au-delà de la plage), sauf dans l'enceinte du port */
 {const o=collide;collide=function(x,y){if(!REEL||typeof coastZ!=="function"||typeof OCN==="undefined"||!OCN.ready)return o(x,y);const xm=x*K,zm=y*K,d=zm-coastZ(xm);
   if(d>62&&d<4000){if(typeof PRT!=="undefined"&&xm>RX(PRT.xW)-40&&xm<RX(PRT.xE)+40)return o(x,y);if(typeof OUI!=="undefined"&&OUI.xMin!=null&&xm<OUI.xMin)return true;return false}return o(x,y)}}
+
+/* ===================== maj-22 : la partie de chaque joueur survit à toutes les mises à jour =====================
+   - Une sauvegarde d'une ancienne version se charge toujours : ce que la nouvelle version ajoute prend sa valeur de départ, rien de ce qui est acquis n'est touché.
+   - « Commencer » alors qu'une partie existe demande confirmation, et l'ancienne partie est gardée en copie de secours.
+   - (le transfert depuis les adresses *.vercel.app vers le vrai domaine est fait au tout début de la page, voir l'en-tête) */
+// (svFill est appelée par loadSave : toute sauvegarde chargée est complétée)
+function svDefaults(){return{money:2000,energy:85,respect:40,day:1,min:7*60+30,flags:{},journal:[],afi:0,rides:0,goals:0,tomato:"none",tomCount:0,ride:null,client:null,clientCd:2}}
+function svFill(g){if(!g||typeof g!=="object")return g;const D=svDefaults();for(const k in D)if(g[k]===undefined||(k==="flags"&&(!g.flags||typeof g.flags!=="object"))||(k==="journal"&&!Array.isArray(g.journal)))g[k]=D[k];
+  for(const k of["money","energy","respect","day","min"])if(typeof g[k]!=="number"||!isFinite(g[k]))g[k]=D[k];return g}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest&&e.target.closest("#b-start");if(!b)return;let s=null;try{s=localStorage.getItem("cotonou3d-reel")}catch(_){}if(!s)return;
+  if(!confirm("Tu as déjà une partie en cours. Commencer une nouvelle partie la remplacera.\n\nOK : nouvelle partie (l'ancienne est gardée en copie de secours)\nAnnuler : revenir et cliquer sur « Continuer ma partie »")){e.stopImmediatePropagation();e.preventDefault();return}
+  try{localStorage.setItem("cotonou3d-reel-ancienne",s)}catch(_){}try{svPut("ancienne",s)}catch(_){}},true);
 
 /*ILE-END*/
 </script>
