@@ -5491,7 +5491,7 @@ function sceneCards(){const[cx,cz]=VIL.cards,ch=VIL.charbel,fr=VIL.npcs.filter(n
     {cam:k=>BV(-25.3,1.25,-33.8+k*.3),look:()=>BV(-28.4,.95,-33.8),who:"Charbel",line:"« Des boîtes de nuit, des centres commerciaux, des voitures que tu n’as jamais vues de ta vie. Et l’argent, gars ! Là-bas, si tu te bouges, tu gagnes. »"},
     {cam:k=>BV(-26.4+k*.3,1.2,-35.5),look:()=>V(cT[0],1.05,cT[1]),who:"Charbel",line:"« Cotonou, c’est la ville où tout est possible. Pas comme ici, où on regarde les mêmes murs tous les jours. »"},
     {cam:k=>BV(-26.6,1.1,-32.2-k*.2),look:()=>V(pT[0],1,pT[1]),start:()=>{cinePl(pT[0],pT[1],(Math.PI/2+BQ+BD),"disbelief",{seat:S});if(typeof HLK!=="undefined")HLK.p=null},who:me,line:"Tout est possible… Et moi, je reste ici à regarder les autres avancer."},
-    {dur:3.5,cam:k=>BV(-24-k*2,1.6+k*6,-29.8+k*5),look:()=>BV(-28.4,1,-33.8),who:"",line:"Une idée ne le quitte plus : quitter le village."}],()=>{if(typeof HLK!=="undefined")HLK.p=null;const u=playerWalk.userData;if(typeof playerStand==="function"&&u&&u.a2st&&u.A.sitstand){const[bx,bz]=vilW(pT[0],pT[1]);P.x=RU(bx);P.y=RU(bz);proStep(2);playerStand(false,S,bx,bz,Math.PI/2+BQ+BD,()=>{})}else{const[x,z]=vU(...BT(-27,-33.25));P.x=x;P.y=z;proStep(2)}})}
+    {dur:3.5,cam:k=>BV(-24-k*2,1.6+k*6,-29.8+k*5),look:()=>BV(-28.4,1,-33.8),who:"",line:"Une idée ne le quitte plus : quitter le village."}],()=>{if(typeof HLK!=="undefined")HLK.p=null;try{const ry=Math.PI/2-BQ+BD;ch.x=cT[0];ch.z=cT[1];ch.ry=ry;ch.seat=S;ch.clip="sit";if(G.flags)G.flags.chB=[cT[0],cT[1],ry,S]}catch(e){}const u=playerWalk.userData;if(typeof playerStand==="function"&&u&&u.a2st&&u.A.sitstand){const[bx,bz]=vilW(pT[0],pT[1]);P.x=RU(bx);P.y=RU(bz);proStep(2);playerStand(false,S,bx,bz,Math.PI/2+BQ+BD,()=>{})}else{const[x,z]=vU(...BT(-27,-33.25));P.x=x;P.y=z;proStep(2)}})}
 /* ---------- scène 2 : la mère (refus, puis l'annonce) ---------- */
 function sceneMother(kind){const m=VIL.mother,me=NAME||"Toi";if(!m){kind==="job"?proStep(6):(G.flags.momNo=1);return}const[hx,hz]=[VIL.home[0]+1.2,VIL.home[1]+1.6];
   cineNpc(m,hx,hz,Math.PI,"idle");CINE._ry=0;cinePl(hx,hz-1.5,0,"idle");
@@ -5902,7 +5902,7 @@ const _bq=new THREE.Quaternion(),_bq2=new THREE.Quaternion(),_bv=new THREE.Vecto
   if(stop)roll=-.11;g.position.set(BKE.x,0,BKE.z);g.quaternion.setFromEuler(new THREE.Euler(0,BKE.h,roll,"YXZ"));BKE.fork.quaternion.setFromAxisAngle(BKE.axis,BKE.steer*1.4);
   BKE.wr.rotation.x=BKE.wa;BKE.wf.rotation.x=BKE.wa;BKE.crankG.rotation.x=BKE.crank;for(const p of BKE.pedal)p.rotation.x=-BKE.crank;g.updateMatrixWorld(true);
   // le cycliste : assis, bassin sur la selle
-  const u=playerWalk.userData;if(!u||!u.mh)return;if(!u.force||u.force.clip!=="sit")u.force={clip:"sit",until:T+1e6,ts:1};
+  const u=playerWalk.userData;if(!u||!u.mh)return;{const sk=u.A.sitV?"sitV":"sit";if(!u.force||u.force.clip!==sk)u.force={clip:sk,until:T+1e6,ts:1}}
   g.getWorldQuaternion(_bq);playerWalk.quaternion.copy(_bq);playerWalk.position.set(BKE.x,0,BKE.z);playerWalk.updateMatrixWorld(true);
   const B=u.B||(u.B=rideBones(playerWalk));if(!B.Hips)return;const seat=bkeWorld([BKE.seat[0],BKE.seat[1]+.07,BKE.seat[2]-.03]),hp=B.Hips.getWorldPosition(_bv);playerWalk.position.add(seat.sub(hp));playerWalk.updateMatrixWorld(true);
   if(window.BKOLD){if(B.Spine)B.Spine.rotation.x+=.22;if(B.Spine1)B.Spine1.rotation.x+=.06;if(B.Head)B.Head.rotation.x-=.18}else{/* maj-24 : le cycliste se penche depuis le bassin (dos droit), plus de bosse dans le dos */if(B.Hips)B.Hips.rotation.x+=BKP.h;if(B.Spine)B.Spine.rotation.x+=BKP.s;if(B.Spine1)B.Spine1.rotation.x+=BKP.s1;if(B.Spine2)B.Spine2.rotation.x+=BKP.s2;if(B.Head)B.Head.rotation.x+=BKP.hd}playerWalk.updateMatrixWorld(true);bkeReach(B);headLevel(B,playerWalk.userData);playerWalk.updateMatrixWorld(true);
@@ -6829,6 +6829,8 @@ sceneMother=function(kind){const M=VIL.mother,me=NAME||"Toi";if(!M||!M.ch){kind=
       {noClr:true,cam:k=>V(S[0]-.95+k*.08,1.2,S[1]+1.2),look:()=>V(S[0],.95,S[1]),who:"Ta mère",line:"« Du travail ? Quel travail ? Chez qui ? Comment tu as fait ? »",start:()=>{momSet(S[0],S[1],0,"disbelief",{seat:.42})}},
       {noClr:true,cam:k=>V(S[0]-.6,1.58,S[1]+.05+k*.1),look:()=>V(sideP[0],1.45,sideP[1]),who:me,line:"« Un bon travail. Ne t’inquiète pas, maman. Tout ira bien. »",start:()=>{momSet(S[0],S[1],0,"sit",{seat:.42});cinePl(sideP[0],sideP[1],faceM,"pose")}},
       {noClr:true,cam:k=>V(S[0]-1.05,1.45,S[1]+1.35),look:e=>V(S[0],1.0+e*.4,S[1]+.15),who:"Ta mère",line:"« … Tu es têtu comme ton père. Que Dieu te garde, mon fils. Appelle-moi dès que tu arrives. »",start:()=>{momSet(S[0],S[1],0,"sitstand",{stand:.42,then:"idle"});cineAtM(2.45,()=>{const c=VIL.mother.cine;c.ry=Math.atan2(sideP[0]-c.x,sideP[1]-c.z)});cinePl(sideP[0],sideP[1],faceM,"idle")}},
+      {noClr:true,cam:k=>V(S[0]-1.05,1.5,S[1]+1.35-k*.1),look:()=>V(S[0]+.3,1.45,S[1]+.4),who:"Ta mère",line:"« Et tes bagages ? Dis-moi ce que tu veux garder, que je te prépare un sac. »",start:()=>{HLK.m=toP}},
+      {noClr:true,cam:k=>{const a=CINE.pl,m=VIL.mother.cine||{x:S[0],z:S[1]};let dx=m.x-a.x,dz=m.z-a.z;const d=Math.hypot(dx,dz)||1;dx/=d;dz/=d;const r=.62+k*.06,c=Math.cos(r),q=Math.sin(r);return V(a.x+(dx*c-dz*q)*1.45,1.58,a.z+(dx*q+dz*c)*1.45)},look:()=>V(CINE.pl.x,1.45,CINE.pl.z),who:me,line:"« Mais nonnnn, t’inquiète, je vais à COTONOU !! Il y a tout là-bas, maman. »",start:()=>{cinePl(sideP[0],sideP[1],faceM,"pose");HLK.p=toM}},
       {dur:4.6,noClr:true,cam:k=>V(S[0]-2.6,1.5,S[1]+1.2+k*.6),look:()=>V(S[0]+1.2,1.3,S[1]+2.2),start:()=>{const end=[sideP[0]+1.8,sideP[1]+3.4];cinePath(CINE.pl,[end],walkP,walkP,"walk","idle");cineAt(2.1,()=>{CINE.pl.ry=Math.atan2(S[0]-end[0],S[1]-end[1])});cineAtM(2.4,()=>{const c0=VIL.mother.cine;momSet(c0.x,c0.z,Math.atan2(end[0]-c0.x,end[1]-c0.z),"wave",{snap:false})})}}
     ],()=>{HLK.m=HLK.p=null;proStep(6)});return}
   // --- la demande ---
@@ -6845,7 +6847,7 @@ sceneMother=function(kind){const M=VIL.mother,me=NAME||"Toi";if(!M||!M.ch){kind=
     {dur:3.4,noClr:true,cam:k=>V(S[0]+.2-k*.2,1.3+k*.1,S[1]+2.4),look:e=>V(S[0],.9+e*.45,S[1]),who:"Ta mère",line:"« … Il y a bien ton cousin Kossi, là-bas. »",start:()=>{momSet(S[0],S[1],0,"sitstand",{stand:.42});HLK.m=null}},
     {dur:6.2,noClr:true,cam:k=>V(-60.0+k*.9,1.55,-71.9+k*.25),look:e=>V(-60.0,1.15,-67.6-e*1.2),who:"Ta mère",line:"« Parti d’ici sans rien. Et maintenant de beaux habits, un téléphone neuf… »",
       start:()=>{const c0=VIL.mother.cine,c=momSet(c0.x,c0.z,c0.ry,"walk",{snap:false}),pm=inM.concat([spE]);cinePath(c,pm,walkM,walkM,"walk","idle");cineAtM(pathDur(c0,pm,walkM)+.1,()=>momSet(sE[0],sE[1],-Math.PI/2,"sitstand",{stand:.47,rev:true,then:"sit",snap:false}));
-        const pp=inP.concat([spW]);cineAt(.8,()=>{cinePath(CINE.pl,pp,walkP,walkP,"walk","idle");cineAt(pathDur(CINE.pl,pp,walkP)+.1,()=>cinePl(sW[0],sW[1],Math.PI/2,"sitstand",{stand:.47,rev:true,then:"sit"}))})}},
+        const pp=inP.concat([spW]);let tIn=.8;try{const tD=pathDur(c0,inM.slice(0,2),walkM),tP=pathDur(CINE.pl,[inP[0]],walkP);tIn=Math.max(.8,tD+(window.GAP0||.75)-tP)}catch(e){}cineAt(tIn,()=>{cinePath(CINE.pl,pp,walkP,walkP,"walk","idle");cineAt(pathDur(CINE.pl,pp,walkP)+.1,()=>cinePl(sW[0],sW[1],Math.PI/2,"sitstand",{stand:.47,rev:true,then:"sit"}))})}},
     // 3. assis à la table, face à face
     {dur:2.6,noClr:true,cam:k=>V(-59.7,1.25,-68.0-k*.15),look:()=>V(-59.7,.75,-70.4),start:()=>{cineAt(1.2,()=>{HLK.m=toP;HLK.p=toM})}},
     {noClr:true,cam:k=>V(sE[0]+.55,1.18,sE[1]+.45-k*.08),look:()=>V(sW[0],1.05,sW[1]),who:me,line:"« Kossi ! Donne-moi son numéro, maman. Il m’aidera. »",start:()=>{cinePl(sW[0],sW[1],Math.PI/2,"sittalk",{seat:.47});momSet(sE[0],sE[1],-Math.PI/2,"sit",{seat:.47})}},
@@ -13874,7 +13876,7 @@ const CRO_FOV=Math.cos(80*Math.PI/180),CRO_SEE=28,CRO_NEAR=7,CRO_LEASH=330;
 function croAng(a){while(a>Math.PI)a-=6.2832;while(a<-Math.PI)a+=6.2832;return a}
 /* où le crocodile peut aller : la forêt et l'eau, jamais le cœur du village ni la colline des guérisseurs, pas plus loin que son territoire */
 function croOk(A,x,z,chase){const r=Math.hypot(x,z);if(r>FR.R1-10||r<120)return false;if(typeof frTrunkHit==="function"&&frTrunkHit(x,z))return false;
-  if(r<VIL.R-4&&lacDepth(x,z)<=0)return false;if(GS.L&&Math.hypot(x-GS.L.H[0],z-GS.L.H[1])<GS_RH+2)return false;
+  if(!chase&&r<VIL.R-4&&lacDepth(x,z)<=0)return false;if(GS.L&&Math.hypot(x-GS.L.H[0],z-GS.L.H[1])<GS_RH+2)return false;
   if(Math.hypot(x-A.home[0],z-A.home[1])>(chase?CRO_LEASH:24))return false;return true}
 function croWet(A){return lacDepth(A.x,A.z)>.45}
 /* une destination de patrouille atteignable (ligne droite libre), dans l'eau de préférence */
@@ -13903,12 +13905,12 @@ function croTick(dt){if(FA.st!==2||!CRO.list.length)return;const[ox,oz]=vilO(),p
     if(A.st==="rest"){A.t-=dt;jaw=FA_JO*(.25+.1*Math.sin(T*.3+A.id));A.v=0;A.yr*=.9;if(A.t<0){A.tg=croPick(A);if(A.tg){A.st="patrol";A.t=25}else A.t=4}}
     else if(A.st==="patrol"){A.t-=dt;if(!A.tg||A.t<0||Math.hypot(A.tg[0]-A.x,A.tg[1]-A.z)<1.5){A.st="rest";A.t=6+Math.random()*12}else{const ok=croSteer(A,Math.atan2(A.tg[0]-A.x,A.tg[1]-A.z),swim?.95:.6,.75,dt,false);if(!ok){A.tg=croPick(A);if(!A.tg){A.st="rest";A.t=4}}walk=.5}}
     else if(A.st==="alert"){A.t-=dt;const w=Math.atan2(dx,dz);croSteer(A,w,0,2.2,dt,true);A.neckP=-.12;jaw=FA_JO*.2;if(A.t<0){A.st="chase";A.t=150;A.burst=2.6;A.sta=1;A.neckP=0}}
-    else if(A.st==="chase"){A.t-=dt;const w=Math.atan2(dx,dz);A.burst=Math.max(0,(A.burst||0)-dt);if(A.sta==null)A.sta=1;if(!A.burst&&dp<8&&A.sta>.45)A.burst=1.6;A.sta=Math.max(0,Math.min(1,A.sta+(A.burst>0?-.3:.1)*dt));const sp=A.burst>0?(swim?5.8:4.7):(swim?3.3:dp>16?2.75:2.45);const ok=croSteer(A,w,sp,swim?2.6:3.0,dt,true);walk=swim?1.2:1.35;jaw=FA_JO*.3;A.rise+=((swim?0:.11)-A.rise)*Math.min(1,dt*6);
+    else if(A.st==="chase"){A.t-=dt;const w=Math.atan2(dx,dz);A.burst=Math.max(0,(A.burst||0)-dt);if(A.sta==null)A.sta=1;if(!A.burst&&dp<11&&A.sta>.4)A.burst=1.8;A.sta=Math.max(0,Math.min(1,A.sta+(A.burst>0?-.3:.1)*dt));/* maj-25 : les deux crocodiles chassent exactement pareil, sur la berge comme dans l'eau, et ne lâchent pas */const sp=A.burst>0?5.6:3.9;const ok=croSteer(A,w,sp,swim?2.6:3.0,dt,true);walk=swim?1.2:1.35;jaw=FA_JO*.3;A.rise+=((swim?0:.11)-A.rise)*Math.min(1,dt*6);
       const dh=croAng(w-A.ry);if(dp<2.9&&Math.abs(dh)<.5){A.st="lunge";A.t=0;A.hit=0}
       else if(A.t<0||dp>150||!prey||Math.hypot(A.x-A.home[0],A.z-A.home[1])>CRO_LEASH-1||(!ok&&A.v<.2&&A.t<130)){A.st="back";A.t=90;A.cd=4}}
     else if(A.st==="lunge"){A.t+=dt;const t=A.t;const sp=t<.22?7.2:t<.32?2:0;croSteer(A,Math.atan2(dx,dz),sp,4,dt,true);walk=0;jaw=t<.2?FA_JO*Math.min(1,t/.12):t<.3?FA_JO*(1-(t-.2)/.1):FA_JC;
       A.neckP=t<.22?-.25*Math.min(1,t/.15):t<.3?-.25+.35*(t-.22)/.08:.1;A.shake=t>.3&&t<1.2?Math.sin(t*34)*.35*(1-(t-.3)/.9):0;
-      if(!A.hit&&t>=.24){A.hit=1;A.bit=dp<2.5;if(A.bit)croBite(A)}if(t>1.6){A.neckP=0;A.shake=0;if(!A.bit&&prey&&dp<120){A.st="chase";A.t=120;A.burst=0}else{A.st="back";A.t=90;A.cd=9}}}
+      if(!A.hit&&t>=.24){A.hit=1;A.bit=dp<3.6;if(A.bit)croBite(A)}if(t>1.6){A.neckP=0;A.shake=0;if(!A.bit&&prey&&dp<120){A.st="chase";A.t=120;A.burst=0}else{A.st="back";A.t=90;A.cd=9}}}
     else if(A.st==="hurt"){A.t-=dt;A.shake=Math.sin(A.t*30)*.4*Math.min(1,A.t);jaw=FA_JO*.9;walk=.3;A.v*=.9;if(A.t<0){A.shake=0;if(dp<120&&prey){A.st="chase";A.t=120;A.burst=1.8;A.sta=Math.max(A.sta||0,.6)}else{A.st="back";A.t=90}}}
     else if(A.st==="back"){A.t-=dt;const ok=croSteer(A,Math.atan2(A.home[0]-A.x,A.home[1]-A.z),swim?1.4:1.1,1.4,dt,true);walk=.7;if(Math.hypot(A.home[0]-A.x,A.home[1]-A.z)<2.5||A.t<0||!ok){A.st="rest";A.t=8+Math.random()*10}}
     if(A.st!=="chase")A.rise+=(0-A.rise)*Math.min(1,dt*4);
@@ -14478,6 +14480,8 @@ function prtBuild(){if(PRT.built||typeof OSM==="undefined"||!OSM.roads)return;PR
   // tracé : bord sud de la Marina (mur nord du port), puis descente vers la mer (mur ouest)
   // le mur commence juste à côté de l'Amazone, 40 m après le bord est de l'esplanade
   {const a=OSMD.areas.find(q=>q.n==="Place de l'Amazone");if(a){let x1=-1e9;for(const p of a.r)x1=Math.max(x1,p[0]);PRT.xS=Math.round(x1+40)}else PRT.xS=PRT.xW}
+  // maj-25 : le mur commence au repère « Fin du mur amazon » (x 6192,57 m dans le jeu)
+  PRT.xS=Math.max(PRT.xS,6192.57-6003.74);
   const pts=[];for(let x=PRT.xS;x<=PRT.xE;x+=4){const z=prtMarinaZ(x);if(z!=null)pts.push([x,z+OFF])}
   const north=pts,zc=prtCoastZ(PRT.xW)-12,west=[];for(let z=prtMarinaZ(PRT.xW)+OFF;z<=zc;z+=4)west.push([PRT.xW,z]);west.reverse();
   // passages : les rues qui traversent le tracé restent ouvertes, et le mur s'arrête contre les bâtiments qu'il rencontre
@@ -18126,7 +18130,7 @@ function mowRide(m,dt){const up=KEYS.KeyW||KEYS.ArrowUp||JOY.y<-.3,dn=KEYS.KeyS|
   if(Math.abs(m.v)>.2)mowCut(m,dt);if(MOW.snd)MOW.snd.g.gain.setTargetAtTime(.045+Math.abs(m.v)*.01,MOW.snd.c.currentTime,.2)}
 /* pose : mains sur le guidon (à pousser), assis mains au volant (autoportée) */
 {const o=updateMeshes;updateMeshes=function(dt){o(dt);try{mowPartsTick(Math.min(dt,.05));const m=MOW.use;if(!m||!playerWalk)return;const u=playerWalk.userData,B=u.B;if(!B||!B.LeftArm)return;
-  if(m.kind==="ride"){u.force={clip:"sit",until:T+.3,ts:1};const s=m.g.userData.seat;m.g.updateMatrixWorld(true);const sp=m.g.localToWorld(new THREE.Vector3(...s));playerWalk.rotation.set(0,m.h,0);playerWalk.updateMatrixWorld(true);
+  if(m.kind==="ride"){u.force={clip:u.A.sitV?"sitV":"sit",until:T+.3,ts:1};const s=m.g.userData.seat;m.g.updateMatrixWorld(true);const sp=m.g.localToWorld(new THREE.Vector3(...s));playerWalk.rotation.set(0,m.h,0);playerWalk.updateMatrixWorld(true);
     const h=B.Hips.getWorldPosition(new THREE.Vector3());playerWalk.position.x+=sp.x-h.x;playerWalk.position.z+=sp.z-h.z;playerWalk.position.y+=sp.y+.08-h.y;playerWalk.updateMatrixWorld(true)}
   else if(P.moving)playerWalk.rotation.y=MOW.ry;
   m.g.updateMatrixWorld(true);const grips=m.kind==="ride"?m.g.userData.wheel:m.g.userData.grip;const up=new THREE.Vector3(0,1,0);
@@ -19781,7 +19785,7 @@ async function a6Apply(g){const u=g&&g.userData;if(!u||!u.mh||u.a6||!u.a2T)retur
   for(const s in A6_SRC){const src=A2.src[s];if(!src)continue;let dst=A6_SRC[s];
     // gestes assis : même mouvement source que l'ancien clip (reconnu à sa durée)
     if(!dst){const D=src.clip.duration;for(const k in u.A){if(done[k]||!/disb|disap/.test(k))continue;if(Math.abs(u.A[k].getClip().duration-D)<.12){dst=k;break}}}
-    if(!dst||!u.A[dst]||done[dst])continue;const c=a2Conv(s,T,dst);if(!c)continue;const old=u.A[dst],a=u.mixer.clipAction(c);a.loop=old.loop;a.clampWhenFinished=old.clampWhenFinished;
+    if(!dst||!u.A[dst]||done[dst])continue;const c=a2Conv(s,T,dst);if(!c)continue;const old=u.A[dst],a=u.mixer.clipAction(c);if(dst==="sit"&&!u.A.sitV)u.A.sitV=old;/* maj-25 : le vélo et la tondeuse autoportée gardent la pose assise sur laquelle leur posture a été réglée */a.loop=old.loop;a.clampWhenFinished=old.clampWhenFinished;
     if(old!==a){old.stop();old.__w=0}u.A[dst]=a;if(u.cur===dst)u.cur=null;done[dst]=1;if(u.a2dr)delete u.a2dr[dst]}
   u.a6done=Object.keys(done).join(",")}
 {const o=a2Apply;a2Apply=async function(g){const r=await o(g);try{if(!window.NOA6)await a6Apply(g)}catch(e){console.warn("assis",e)}return r}}
@@ -19810,6 +19814,125 @@ function sf24Mom(root,ry){const B=ctBones(root);if(!B.Hips||!B.LeftUpLeg||!B.Rig
 {const o=updateCamera;updateCamera=function(dt){try{if(!window.NOSF24&&typeof VIL!=="undefined"&&VIL.mother&&VIL.mother.ch&&VIL.mother.ch.visible&&typeof CINE!=="undefined"&&CINE.on&&vilIn(P.x*K,P.y*K))sf24Mom(VIL.mother.ch,VIL.mother.ch.rotation.y)}catch(e){if(!SF24.err){SF24.err=String(e);console.warn("pieds maman",e)}}o(dt)}}
 /* se lever / s'asseoir à la table de la maison : le corps est placé sur le sol cimenté (et non 9 cm plus bas, sur le terrain dessous) */
 {const o=gyCached;gyCached=function(ob,x,z){const y=o(ob,x,z);return window.NOSF24?y:Math.max(y,sf24Floor(x,z))}}
+
+/* ===================== maj-25 ===================== */
+/* Charbel : une fois la discussion du banc passée, sa place est le banc (même après un rechargement), tant que le prologue au village n'est pas terminé */
+{const o=vilSpawn;vilSpawn=function(){const was=VIL.spawned;o();if(was||!VIL.spawned)return;try{const b=G.flags&&G.flags.chB,ch=VIL.charbel;if(!b||G.flags.proDone||!ch||!ch.p)return;
+  ch.x=b[0];ch.z=b[1];ch.ry=b[2];ch.seat=b[3];ch.clip="sit";const[wx,wz]=vilW(b[0],b[1]);ch.p.x=wx;ch.p.z=wz;ch.p.ry=b[2];ch.p.grp.position.set(wx,ch.p.grp.position.y,wz);ch.p.grp.rotation.y=b[2];pnjPlay(ch.p,"sit")}catch(e){console.warn("charbel banc",e)}}}
+/* éléphants : corps solides — à pied comme à vélo, on bute contre eux au lieu de les traverser */
+function m25ElePush(px,pz,A,pr){const u=A.g.userData,s=A.g.scale.x,L=u.L*s,W=u.Wd*s,r=Math.min(W,L)*.5*.82,h=Math.max(0,L*.5*.9-r),fx=Math.sin(A.ry),fz=Math.cos(A.ry);
+  return m17Push(px,pz,{x:A.x-fx*h,z:A.z-fz*h},{x:A.x+fx*h,z:A.z+fz*h},r+pr)}
+{const o=updatePlayer;updatePlayer=function(dt){o(dt);try{if(window.NOELE||typeof FA==="undefined"||FA.st!==2||(typeof CINE!=="undefined"&&CINE.on))return;const[ox,oz]=vilO();const bike=typeof BKE!=="undefined"&&BKE.on;
+  for(const A of FA.an){if(A.k!=="eleph"||!A.g.visible)continue;const px=P.x*K-ox,pz=P.y*K-oz;if(Math.hypot(px-A.x,pz-A.z)>9)continue;
+    if(bike){const f=m25ElePush(BKE.x-ox,BKE.z-oz,A,.75);if(f){BKE.x+=f[0];BKE.z+=f[1];BKE.v*=.25;P.x+=f[0]/K;P.y+=f[1]/K}}
+    else{const f=m25ElePush(px,pz,A,.32);if(f){P.x+=f[0]/K;P.y+=f[1]/K}}}}catch(e){if(!window.m25eErr){window.m25eErr=String(e);console.warn("éléphants",e)}}}}
+/* case du guérisseur : dedans comme dehors autour de la case, une seule et même caméra par-dessus l'épaule, qui vise vraiment la tête
+   du joueur (sur la colline) et s'arrête devant les murs, le toit et l'auvent : en franchissant la porte, elle ne saute plus, ne plonge
+   plus dans la case ni sous la colline. En s'éloignant, elle rejoint en douceur la caméra habituelle. */
+const GC25={};
+function gc25Foot(a,b){return Math.abs(a)<GS_W/2+.3&&b>-GS_D/2-.3&&b<GS_D/2+GS_VER+.3}
+function gc25Cam(dt){if(window.NOGC25||typeof GS==="undefined"||!GS.ready||!GS.L||!GS.ob||(typeof CINE!=="undefined"&&CINE.on)||!playerWalk||P.onMoto||typeof intCam!=="function")return;
+  const[ox,oz]=vilO(),L=GS.L,px=P.x*K,pz=P.y*K,lx=px-ox,lz=pz-oz,dH=Math.hypot(lx-L.H[0],lz-L.H[1]);if(dH>26||gsInside(lx,lz)||(typeof BKE!=="undefined"&&BKE.on))return;
+  const rawP=camera.position.clone(),rawQ=camera.quaternion.clone(),fy=playerWalk.position.y,[pa,pb]=L.Lc(lx,lz);
+  // près de la porte / sous l'auvent : la caméra reste sous le toit (elle peut regarder depuis la pièce, par la porte, sans jamais passer un mur)
+  const near=Math.abs(pa)<GS_W/2+1.2&&pb>-GS_D/2-1.2&&pb<GS_D/2+GS_VER+1.2,ceil=near?L.yF+GS_WH-.3:fy+9;
+  const hit=(x,z)=>{const lx2=x-ox,lz2=z-oz;if(gsHit(lx2,lz2,.22))return true;const[a,b]=L.Lc(lx2,lz2);if(near){/* depuis dehors, elle ne recule que jusqu'à l'entrée de la pièce (rien de suspendu au plafond entre elle et le joueur) */return pb>GS_D/2-.25&&Math.abs(a)<GS_W/2&&b<GS_D/2-1.1}if(!gc25Foot(a,b))return false;
+    const ph=Math.max(-.05,Math.min(.5,CAM.ph)),f=Math.hypot(x-px,z-pz)/Math.max(.3,Math.cos(ph)),y=fy+1.65+Math.sin(ph)*f;return y>L.yF+GS_WH-.35};
+  intCam(dt,fy,ceil,hit,Math.min(CAM.d,6));
+  if(dH>20){const w=Math.min(1,(dH-20)/6),s=w*w*(3-2*w);camera.position.lerp(rawP,s);camera.quaternion.slerp(rawQ,s)}camera.updateMatrixWorld(true)}
+{const o=updateCamera;updateCamera=function(dt){o(dt);try{gc25Cam(Math.min(dt,.05))}catch(e){if(!GC25.err){GC25.err=String(e);console.warn("caméra case",e)}}}}
+/* canne à pêche : doigts stables — plus de doigts qui sautent d'une image à l'autre.
+   - le sens de fermeture de chaque phalange est choisi une fois pour toutes (il ne bascule plus d'une image à l'autre) ;
+   - l'angle de chaque phalange suit le contact en douceur ;
+   - l'autre main ne vient plus se coller / se décoller du manche à chaque image : elle s'y pose et s'en retire progressivement
+     (avec une marge : elle ne papillonne plus à la limite), et ses doigts passent en douceur de la pose détendue à la prise. */
+const CY25={sg:{},an:{},t:{},t1:{},w:0,lt:0};
+{const _cw=cylWrap;cylWrap=function(B,L,c,ax,R,opt={}){if(window.NOCY25)return _cw(B,L,c,ax,R,opt);const N=cylPalmN(B,L);if(!N)return;const q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v2=new THREE.Vector3();
+  const chains=["Index","Middle","Ring","Pinky"].concat(opt.thumb===false?[]:["Thumb"]),dt=Math.max(0,Math.min(.1,T-(CY25.t[L]==null?T:CY25.t[L])));CY25.t[L]=T;const k=dt>0?Math.min(1,dt*16):1;
+  for(const fn of chains){const bs=[1,2,3].map(i=>B[L+"Hand"+fn+i]);if(bs.some(b=>!b))continue;const th=fn==="Thumb";for(const b of th?bs.slice(1):bs){const bq=fingerBind(b);if(bq)b.quaternion.copy(bq)}
+    // base du pouce : l'animation ne la pose pas ; elle repart de sa pose de repos à chaque image (avant, elle s'additionnait d'image en image et tournait sur elle-même)
+    if(th){const b=bs[0],bq=fingerBind(b);if(bq)b.quaternion.copy(bq)}
+    bs[0].updateMatrixWorld(true);
+    for(let i=0;i<3;i++){const b=bs[i],key=L+fn+i;b.updateWorldMatrix(true,true);const piv=b.getWorldPosition(new THREE.Vector3()),ch=i<2?bs[i+1].getWorldPosition(new THREE.Vector3()):cylTip(B,L,fn),v=ch.sub(piv);
+      let sg=CY25.sg[key];if(i>0)sg=CY25.sg[L+fn+0];else{const dp=cylDist(v2.copy(v).applyQuaternion(q.setFromAxisAngle(ax,.35)).add(piv),c,ax),dm=cylDist(v2.copy(v).applyQuaternion(q.setFromAxisAngle(ax,-.35)).add(piv),c,ax);if(sg==null||Math.abs(dp-dm)>.004)sg=dp<=dm?1:-1;CY25.sg[key]=sg}
+      const mn=th?0:[.1,.15,.1][i],mx=th?[.9,1.1,1.0][i]:[1.5,1.65,1.25][i];let best=mn;
+      for(let a=mn;a<=mx;a+=.01){q.setFromAxisAngle(ax,a*sg);if(cylDist(v2.copy(v).applyQuaternion(q).add(piv),c,ax)<=R)break;best=a}
+      if(window.CYRAW)(CY25.raw||(CY25.raw={}))[key]=best;const pv=CY25.an[key];if(pv!=null&&dt>0&&dt<.1)best=pv+(best-pv)*k;CY25.an[key]=best;
+      b.getWorldQuaternion(q2);q2.premultiply(q.setFromAxisAngle(ax,best*sg));bkeSetWQ(b,q2)}}}}
+{const _co=cylOther;cylOther=function(B,L,rod){if(window.NOCY25)return _co(B,L,rod);const pm=cylPalm(B,L),h=B[L+"Hand"],a=B[L+"Arm"],f=B[L+"ForeArm"];if(!pm||!h||!a||!f)return;const{d,c}=cylRod(rod);
+  const v=pm.c.clone().sub(c),off=v.clone().sub(d.clone().multiplyScalar(v.dot(d))).length(),dt=Math.max(0,Math.min(.1,T-CY25.lt));CY25.lt=T;
+  if(off<.15)CY25.on=1;else if(off>.26)CY25.on=0;CY25.w+=((CY25.on?1:0)-CY25.w)*Math.min(1,dt*6);const w=CY25.w;if(w<.01)return;
+  const want=c.clone().addScaledVector(d,v.dot(d)).addScaledVector(pm.N,-(CYL.R+CYL.palm)),mv=want.sub(pm.c).multiplyScalar(w);
+  if(mv.length()>1e-4){const q=h.getWorldQuaternion(new THREE.Quaternion()),t=h.getWorldPosition(new THREE.Vector3()).add(mv);const el=f.getWorldPosition(new THREE.Vector3()),sh=a.getWorldPosition(new THREE.Vector3());
+    const pole=el.clone().sub(sh.clone().add(t).multiplyScalar(.5));ikLimb(a,f,h,t,pole);bkeSetWQ(h,q)}
+  const fb=[];for(const fn of["Index","Middle","Ring","Pinky","Thumb"])for(let i=1;i<=3;i++){const b=B[L+"Hand"+fn+i];if(b)fb.push([b,b.quaternion.clone()])}
+  cylWrap(B,L,c,d,CYL.R+CYL.skin);if(w<.999)for(const[b,q0]of fb){b.quaternion.copy(q0.slerp(b.quaternion,w))}playerWalk.updateMatrixWorld(true)}}
+/* posture du joueur dans les cinématiques : torse bombé corrigé.
+   Les mouvements « debout » des cinématiques (repos, pose, joie, salut, regarder autour, téléphone, se relever, prière…) avaient été recopiés
+   os par os sans tenir compte de la différence de squelette : bassin basculé, dos cambré, poitrine en avant, cou rejeté. Cette erreur est
+   la même à chaque image (mesurée sur la marche, recopiée des deux façons : écart constant à ±1,6° près) ; on la retire de ces mouvements.
+   Le mouvement lui-même (gestes, rythme, durée, placement) ne change pas : seule la posture du tronc est remise droite. */
+const PO25={bones:["Hips","LeftUpLeg","RightUpLeg","Spine","Spine1","Spine2","Neck","Head","LeftShoulder","RightShoulder","LeftArm","RightArm"],
+  clips:["idle","pose","cheer","wave","look","phonecall","standup2","pockets","pray","clap","reach","pickup","throw","fruit","carry"]};
+function po25Q(clip,bn,t){const tr=clip.tracks.find(x=>{const[a,b]=x.name.split(".");return b==="quaternion"&&(a===bn||a.endsWith(":"+bn)||a==="mixamorig"+bn||a.endsWith(bn)&&a.length-bn.length<=10)});if(!tr)return null;const v=tr.createInterpolant().evaluate(t%clip.duration);return new THREE.Quaternion(v[0],v[1],v[2],v[3])}
+function po25Apply(g){const u=g&&g.userData;if(!u||!u.mh||u.po25||!u.mixer||!/^joueu(r|se)$/.test(u.id||""))return;u.po25=1;
+  const acts=u.mixer._actions||[];let D=null,src="";
+  for(const nm of["walk","jog","run"]){const cur=u.A[nm]&&u.A[nm].getClip();if(!cur)continue;const old=acts.map(a=>a.getClip()).find(c=>c.name===nm&&c!==cur);if(!old)continue;
+    D={};for(const bn of PO25.bones){const ds=[];for(let k=0;k<8;k++){const a=po25Q(cur,bn,k/8*cur.duration),b=po25Q(old,bn,k/8*old.duration);if(a&&b)ds.push(a.multiply(b.invert()))}
+      if(!ds.length)continue;const m=ds[0].clone();for(let i=1;i<ds.length;i++){const d=ds[i];if(m.dot(d)<0)d.set(-d.x,-d.y,-d.z,-d.w);m.slerp(d,1/(i+1))}let sp=0;for(const d of ds)sp=Math.max(sp,d.angleTo(m));if(sp<.06)D[bn]=m.normalize()}
+    src=nm;break}
+  if(!D||!D.Spine2)return;u.po25D=D;u.po25S=Object.keys(D).length+" os ("+src+")";po25Fix(u)}
+function po25Fix(u){const D=u.po25D;if(!D)return;const done=u.po25L||(u.po25L=[]);
+  for(const nm of PO25.clips){const a0=u.A[nm];if(!a0)continue;const c0=a0.getClip();if(c0.userData&&c0.userData.po25)continue;
+    const tracks=c0.tracks.map(tr=>{const[a,b]=tr.name.split(".");if(b!=="quaternion")return tr.clone();const bn=Object.keys(D).find(k=>a===k||a==="mixamorig"+k||a.endsWith(":"+k));if(!bn)return tr.clone();
+      const t2=tr.clone(),v=t2.values,q=new THREE.Quaternion();for(let i=0;i<v.length;i+=4){q.set(v[i],v[i+1],v[i+2],v[i+3]).premultiply(D[bn]).normalize();v[i]=q.x;v[i+1]=q.y;v[i+2]=q.z;v[i+3]=q.w}return t2});
+    const c1=new THREE.AnimationClip(c0.name,c0.duration,tracks);c1.userData={po25:1};const a1=u.mixer.clipAction(c1);a1.loop=a0.loop;a1.repetitions=a0.repetitions;a1.clampWhenFinished=a0.clampWhenFinished;
+    const w=a0.getEffectiveWeight(),run=a0.isRunning();if(run){a1.play();a1.time=a0.time;a1.setEffectiveWeight(w)}a0.stop();u.A[nm]=a1;if(u.cur===nm)u.cur=null;done.push(nm)}
+  u.po25done=done.join(",")}
+/* les mouvements chargés après coup (joie, salut, téléphone…) sont corrigés dès leur arrivée */
+{let acc=0;const o=updateMeshes;updateMeshes=function(dt){o(dt);acc+=dt;if(acc<1)return;acc=0;try{const u=playerWalk&&playerWalk.userData;if(u&&u.po25D&&!window.NOPO25)po25Fix(u)}catch(e){}}}
+{const o=a2Apply;a2Apply=async function(g){const r=await o(g);try{if(!window.NOPO25)po25Apply(g)}catch(e){console.warn("posture",e)}return r}}
+/* coiffeurs / coiffeuses : ils se tiennent simplement debout derrière le client (plus de bras tendus qui traversent le fauteuil) */
+{const o=salStylistTick;salStylistTick=function(dt){if(window.NOSTY25)return o(dt);const st=SAL.sty;if(!st||!SAL.seat)return;st.p.mixer.update(dt);st.p.grp.updateMatrixWorld(true);if(st.clip)st.clip.visible=false}}
+/* Royal Cut du centre : il n'est plus derrière le mur du port ; il est au repère « Royal cut » (avenue Pape Jean-Paul II), façade tournée vers l'ouest (cap 276°) */
+{const o=salPlace;salPlace=function(S){if(S.id!=="cen"||window.NOSAL25)return o(S);const a=276*Math.PI/180,fx=Math.sin(a),fz=-Math.cos(a),ry=Math.atan2(fx,fz);
+  const T={w:SAL_W,d:SAL_D,ox:4436.6,oz:484.52,ry};Object.assign(S,T);S.fd=4.5;S.L=shLot(T);S.gy=groundY(T.ox,T.oz);return true}}
+/* Montaigne : tout bâtiment que la clôture de l'école traverserait est retiré (bâtiments de la carte comme maisons ajoutées en rangée).
+   La clôture est tracée exactement comme dans maj-17 (contour de la parcelle repoussé derrière les trottoirs) ; on la calcule ici une fois, avant la construction de la ville. */
+function mt25Path(){const A=OSMD.areas.find(q=>/enseignement Montaigne/.test(q.n||""));if(!A)return null;const P0=A.r.map(q=>[RX(q[0]),RZ(q[1])]);if(P0.length>2&&Math.hypot(P0[0][0]-P0[P0.length-1][0],P0[0][1]-P0[P0.length-1][1])<.5)P0.pop();
+  let cx=0,cz=0;for(const p of P0){cx+=p[0];cz+=p[1]}cx/=P0.length;cz/=P0.length;const S=[];for(let i=0;i<P0.length;i++){const a=P0[i],b=P0[(i+1)%P0.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L));for(let k=0;k<n;k++)S.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n])}
+  const CLR=4.4;for(const p of S){for(let it=0;it<40;it++){const d=decRoadDist(p[0],p[1]);if(d>=CLR)break;let dx=cx-p[0],dz=cz-p[1];const l=Math.hypot(dx,dz)||1;const st=Math.min(1.5,CLR-d+.15);p[0]+=dx/l*st;p[1]+=dz/l*st}}
+  for(let pass=0;pass<3;pass++){const C=S.map(p=>p.slice());for(let i=0;i<S.length;i++){const a=C[(i-1+S.length)%S.length],b=C[(i+1)%S.length];const nx=(a[0]+b[0])/2,nz=(a[1]+b[1])/2;if(decRoadDist(nx,nz)>=CLR-.2){S[i][0]=(S[i][0]+nx)/2;S[i][1]=(S[i][1]+nz)/2}}}return S}
+function mt25Clean(){const S=mt25Path();if(!S)return;const segX=(a,b,c,d)=>{const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0};
+  const pin=(x,z,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c};const gone=[];
+  OSMD.builds.forEach((b,i)=>{if(!b||b.vide||!b.r||b.r.length<4)return;const P=b.r.slice(0,-1).map(q=>[RX(q[0]),RZ(q[1])]);let cx=0,cz=0;for(const p of P){cx+=p[0];cz+=p[1]}cx/=P.length;cz/=P.length;if(Math.hypot(cx-4600,cz-690)>400)return;
+    let hit=false;for(let k=0;k<S.length&&!hit;k++){const a=S[k],c=S[(k+1)%S.length];if(pin(a[0],a[1],P)){hit=true;break}for(let j=0;j<P.length;j++)if(segX(a,c,P[j],P[(j+1)%P.length])){hit=true;break}}
+    if(hit){const q=b.r[0],e=.01;OSMD.builds[i]={r:[[q[0],q[1]],[q[0]+e,q[1]],[q[0]+e,q[1]+e],[q[0],q[1]+e],[q[0],q[1]]],h:.02,t:"yes",n:"",a:.0001,vide:true};gone.push(i)}});
+  MTF.gone=gone;try{alnSyncVide()}catch(e){}}
+{const o=decCleanBuilds;decCleanBuilds=function(){const was=DEC.cleaned;const r=o();if(!was&&!window.NOMT25){try{mt25Clean()}catch(e){console.warn("Montaigne",e)}}return r}}
+/* motard tombé sans violence (poussé, accroché doucement) : il ne reste pas à terre — il se relève et s'enfuit en courant, loin du joueur.
+   Après un choc violent, rien ne change (il reste à terre). */
+{const o=mtTick;mtTick=function(dt){if(window.NOMT25)return o(dt);for(const r of MTFL.list){if(r.spin||r.air||!r.p||!r.p.grp.parent)continue;const p=r.p;
+    if(!r.u25){const T0=r.nm&&r.C[r.nm]?r.C[r.nm].duration*.9:1;if(r.t+dt<=T0)continue;r.down=1;r.u25={st:"up",t:0};const st=C2(p,r.C,"standup");if(st){st.setLoop(THREE.LoopOnce,1);st.clampWhenFinished=true;drvSwap(p,p.A[r.nm]||st,st,true);r.u25.a=st}continue}
+    const U=r.u25;U.t+=dt;
+    if(U.st==="up"){const D=U.a?U.a.getClip().duration:1.2;if(U.t>D*.92){const run=C2(p,r.C,"jogging");const away=new THREE.Vector3(p.grp.position.x-P.x*K,0,p.grp.position.z-P.y*K);if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();U.dir=away;p.grp.rotation.y=Math.atan2(away.x,away.z);
+        if(run){run.setLoop(THREE.LoopRepeat,Infinity);run.setEffectiveTimeScale(1.55);drvSwap(p,U.a||p.A[r.nm]||run,run,false)}U.st="run";U.t=0}}
+    else if(U.st==="run"){const sp=4.6,nx=p.grp.position.x+U.dir.x*sp*dt,nz=p.grp.position.z+U.dir.z*sp*dt;if(!collide(RU(nx),RU(nz))){p.grp.position.x=nx;p.grp.position.z=nz}else{U.dir.set(-U.dir.z,0,U.dir.x);p.grp.rotation.y=Math.atan2(U.dir.x,U.dir.z)}
+      if(U.t>8){scene.remove(p.grp);r.gone=1}}}
+  o(dt)}}
+/* conducteur sorti de sa voiture : s'il manque à son modèle le mouvement de course, il s'en va quand même (marche rapide) au lieu de rester allongé */
+{const o=drvVictimTick;drvVictimTick=function(dt){o(dt);try{const V=DRV.victim;if(!V||!V.p||V.st!=="run"||V.run||V.fb25)return;V.fb25=1;for(const n of["jogging","run","walk"]){const a=C2(V.p,V.C,n);if(a){a.setLoop(THREE.LoopRepeat,Infinity);a.setEffectiveTimeScale(n==="walk"?1.6:1.4);drvSwap(V.p,V.a2||V.a,a,false);V.run=a;break}}}catch(e){}}}
+/* vélo : le guidon tourné (surtout à l'arrêt ou en reculant en braquant) ne fait plus plier le cycliste en deux, tête dans la poitrine.
+   Avant : pour atteindre la poignée la plus éloignée, tout le dos se pliait vers l'avant (jusqu'à 37°, en plus de la posture), la tête rentrait dans le corps.
+   Maintenant : le buste pivote un peu vers la poignée éloignée (comme quand on braque), et ne se penche en avant que de peu (12° au plus) ; les bras font le reste. */
+{const o=bkeReach;bkeReach=function(B){if(window.NORF25)return o(B);try{BKE.fork.updateMatrixWorld(true);const gl=BKE.fork.localToWorld(new THREE.Vector3(BKE.gripL[0],BKE.gripL[1],BKE.gripL[2])),gr=BKE.fork.localToWorld(new THREE.Vector3(-BKE.gripL[0],BKE.gripL[1],BKE.gripL[2]));
+  const sp=[B.Spine1,B.Spine2].filter(Boolean);if(!sp.length||!B.LeftArm||!B.RightArm)return;const top=playerWalk;top.updateMatrixWorld(true);const AL=armReach(B),v=new THREE.Vector3();
+  const ev=()=>{top.updateMatrixWorld(true);const dl=B.LeftArm.getWorldPosition(v).distanceTo(gl)/(AL.Left+.07),dr=B.RightArm.getWorldPosition(v).distanceTo(gr)/(AL.Right+.07);return Math.max(dl,dr)+.35*Math.abs(dl-dr)};
+  let tw=0,bend=0;for(let it=0;it<14;it++){const m0=ev();let moved=false;
+    for(const d of[.03,-.03]){if(Math.abs(tw+d)>.32)continue;for(const b of sp)b.rotation.y+=d/sp.length;const m1=ev();if(m1<m0-.002){tw+=d;moved=true;break}for(const b of sp)b.rotation.y-=d/sp.length}
+    if(!moved){const dl=ev();if(dl>.95&&bend<.21){for(const b of sp)b.rotation.x+=.03/sp.length;if(ev()<dl-.002){bend+=.03;moved=true}else for(const b of sp)b.rotation.x-=.03/sp.length}}
+    if(!moved)break}
+  BKE.tw25=tw;BKE.bd25=bend;top.updateMatrixWorld(true)}catch(e){}}}
 
 /*ILE-END*/
 </script>
