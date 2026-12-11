@@ -2659,7 +2659,7 @@ function enterHome(){
     {t:"Dormir jusqu’à demain",fn:()=>{if(hour()<18&&G.energy>35)return say({name:"Chez toi"},"Tu n’as pas sommeil. Reviens ce soir, ou quand tu seras à bout de forces.");sleep(false)}},
     {t:"Ressortir",fn:null}]);
 }
-const TIME_RATE=0.4;   // minutes de jeu par seconde réelle (une journée ≈ 1 h)
+const TIME_RATE=0.3;   // minutes de jeu par seconde réelle (une journée ≈ 1 h)
 function dayRoll(){G.min-=24*60;G.day++;
   if(G.flags.afiDate){G.flags.afiDate=0;G.afi=Math.max(0,G.afi-15);note("Tu as manqué le concert avec Afi.")}
   if(G.flags.kept&&!G.flags.rumor){G.flags.rumor=1;addStat("respect",-8);G.journal.push({d:G.day,t:"00:00",text:"La rumeur de l’argent de la touriste a fait le tour du quartier."})}
@@ -15589,6 +15589,9 @@ function fbuPeople(){if(!FBU.flagDone){fbuFlagMesh();FBU.flagDone=true}FBU.ppl=F
       for(let a=a0+1.5;a<a1-2.6&&n<(MOBILE?2:4);a+=2.7){let bb=b0+.7;while(bb+1.4<b1-.6&&n<(MOBILE?2:4)){if(Math.abs(bb+.7-bm)<.5){bb+=.9;continue}const[x,z]=b.W(a-.6,bb+.35);const p=mk();FBU.ppl.push({p,k:"sit",x,z,ry:b.axis==="z"?0:Math.PI/2,h:b.ly(0)+.47});pnjPlay(p,"sit");n++;bb+=2}}}}
   for(const q of FBU.ppl){q.p.grp.position.set(q.x,q.h?0:FBU.plazaY,q.z);q.p.grp.rotation.y=q.ry}}
 const _fbuV=new THREE.Vector3();
+function fbu26Route(n0){const W=FBU.way,G=FBU.wg||[];const far=W.map((_,i)=>i).filter(i=>i!==n0&&G[i]&&G[i].length&&Math.hypot(W[i][0]-W[n0][0],W[i][1]-W[n0][1])>22);const pool=far.length?far:W.map((_,i)=>i).filter(i=>i!==n0&&G[i]&&G[i].length);if(!pool.length)return[];
+  const t=pool[Math.floor(Math.random()*pool.length)],prev=new Array(W.length).fill(-2);prev[n0]=-1;const Q=[n0];while(Q.length){const u=Q.shift();if(u===t)break;for(const v of G[u]||[])if(prev[v]===-2){prev[v]=u;Q.push(v)}}
+  if(prev[t]===-2)return[];const r=[];for(let v=t;v!==n0;v=prev[v])r.unshift(v);return r}
 function fbuTick(dt){const px=P.x*K,pz=P.y*K,d=Math.hypot(px-FBU.C[0],pz-FBU.C[1]);
   if(!FBU.built){if(d<520&&!FBU.building&&REEL&&started)fbuBuild();return}
   const near=d<260;if(!FBU.pplDone&&PNJ.ready&&d<400)fbuPeople();for(const g of FBU.groups)g.visible=d<900;FBU.vt=(FBU.vt||0)+dt;if(FBU.vt>.3){FBU.vt=0;fbuVis()}
@@ -15599,15 +15602,20 @@ function fbuTick(dt){const px=P.x*K,pz=P.y*K,d=Math.hypot(px-FBU.C[0],pz-FBU.C[1
   for(const q of FBU.ppl||[]){const p=q.p,dd=Math.hypot(q.x-px,q.z-pz);p.grp.visible=dd<130&&!(FBU.cur&&FBU.cur.lv>0&&q.h);if(!p.grp.visible)continue;
     if(q.k==="walk"){
       // arrivé : pause éventuelle, puis le chemin suivant (jamais demi-tour s'il y a un autre choix)
-      if(q.ti<0||Math.hypot(q.way[q.ti][0]-q.x,q.way[q.ti][1]-q.z)<.35){if(q.ti>=0){q.prev=q.node;q.node=q.ti;q.ti=-1;if(Math.random()<.35)q.wait=2+Math.random()*6}
-        const nb=(FBU.wg&&FBU.wg[q.node])||[];const ch=nb.length>1?nb.filter(j=>j!==q.prev):nb;q.ti=ch.length?ch[Math.floor(Math.random()*ch.length)]:-1}
+      if(q.ti<0||Math.hypot(q.way[q.ti][0]-q.x,q.way[q.ti][1]-q.z)<.35){if(q.ti>=0){q.prev=q.node;q.node=q.ti;q.ti=-1}
+        /* maj-26 : chacun va quelque part — une destination lointaine (un autre bâtiment, l'autre bout de la place), par le plus court chemin,
+           puis il s'y attarde un vrai moment avant de repartir ailleurs ; plus de va-et-vient entre deux points voisins */
+        if(q.route&&q.route.length){q.ti=q.route.shift()}
+        else{if(q.route)q.wait=7+Math.random()*12;q.route=fbu26Route(q.node);q.ti=q.route.length?q.route.shift():-1}}
       const stopIdle=()=>{if(q.st!=="idle"){pnjPlay(p,"idle");q.st="idle"}};
       if(q.wait>0||q.ti<0){q.wait=Math.max(0,q.wait-dt);stopIdle()}
       else{const T2=q.way[q.ti],dx=T2[0]-q.x,dz=T2[1]-q.z,l=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz);let a=want-q.ry;while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;
         q.ry+=Math.max(-7*dt,Math.min(7*dt,a));const f=Math.max(0,Math.cos(a)),sp=f>.3?Math.min(l,1.25*dt*f):0,nx=q.x+dx/l*sp,nz=q.z+dz/l*sp;// en virage serré : il tourne sur place (jamais de glissade)
         // quelqu'un devant (le joueur ou un autre étudiant) : on s'arrête et on attend ; si ça dure, on repart dans l'autre sens
         const busy=Math.hypot(nx-px,nz-pz)<.9||FBU.ppl.some(o=>o!==q&&o.k==="walk"&&Math.hypot(o.x-nx,o.z-nz)<.75&&((o.x-q.x)*dx+(o.z-q.z)*dz)>0);
-        if(busy){q.blk+=dt;stopIdle();if(q.blk>1.6){q.blk=0;const back=q.node;q.node=q.ti;q.ti=back;q.prev=-1}}
+        if(busy){/* maj-26 : quelqu'un en face — il se décale sur sa droite pour le croiser, sans faire demi-tour ; si c'est vraiment bouché, il attend */
+          const rx=dz/l,rz=-dx/l,sx=q.x+(dx/l*.55+rx*.85)*sp,sz=q.z+(dz/l*.55+rz*.85)*sp;const free2=!(Math.hypot(sx-px,sz-pz)<.8)&&!FBU.ppl.some(o=>o!==q&&o.k==="walk"&&Math.hypot(o.x-sx,o.z-sz)<.6)&&!fbuHitOut(sx,sz)&&!fbuBAt(sx,sz);
+          if(free2&&sp>0){q.x=sx;q.z=sz;q.blk=0}else{q.blk+=dt;stopIdle();if(q.blk>8){q.blk=0;q.route=null;const back=q.node;q.node=q.ti;q.ti=back;q.prev=-1}}}
         else{q.blk=0;q.x=nx;q.z=nz;if(f>.3){/* cadence des pas = vitesse réelle (pieds plantés au sol) */const v=sp/Math.max(dt,1e-3);if(q.st!=="walk"||!/^walk/.test(p.cur||"")){pnjPlay(p,"walk",1);if(!/^walk/.test(p.cur||"")){p.fwk=false;pnjPlay(p,"walk",1)}q.st="walk"}
           // cadence des pas = vitesse réelle, mesurée sur l'animation de ce personnage (pieds plantés au sol, aucune glissade)
           const cn=p.cur&&p.A[p.cur]?p.cur:"walk",act=p.A[cn];let sp1=null;try{if(typeof a2TplSpeed==="function")sp1=a2TplSpeed(p,cn)}catch(e){}const nom=sp1||(PNJ.speeds&&(PNJ.speeds[cn.replace("~","")]||PNJ.speeds.walk))||1.7;if(act)act.timeScale=Math.max(.35,v/nom)}else stopIdle()}}
@@ -17704,7 +17712,7 @@ function drvPhys(dt){const c=DRV.car,S=c.S;const up=KEYS.KeyW||KEYS.ArrowUp||JOY
   const l=_drv[1].set(Math.cos(c.H),0,-Math.sin(c.H));let nx=c.x+(f.x*c.v+l.x*c.vl)*dt,nz=c.z+(f.z*c.v+l.z*c.vl)*dt;
   // collisions : coins et nez de la voiture
   const hl=S.len/2-.15,hw=S.hw-.1;let hit=false;for(const[a,b]of[[hl,hw],[hl,-hw],[hl,0],[-hl,hw],[-hl,-hw],[0,hw],[0,-hw]]){const px=nx+f.x*a+l.x*b,pz=nz+f.z*a+l.z*b;if(drvHit(px,pz)){hit=true;break}}
-  if(!hit){for(const o of TRF.list.slice()){if(Math.hypot(o.x-nx,o.z-nz)<(o.len||2)/2+S.len/2-.6){const rx=o.x-nx,rz=o.z-nz,ff=rx*f.x+rz*f.z,ss=Math.abs(rx*l.x+rz*l.z);if(Math.abs(ff)<(o.len||2)/2+S.len/2-.3&&ss<(o.hw||.5)+S.hw){/* un motard percuté tombe (la voiture continue, un peu ralentie) */if(!o.car&&Math.abs(c.v)>2.5&&typeof mtFall==="function"){mtFall(o,f.clone().multiplyScalar(Math.sign(c.v)||1),Math.abs(c.v));c.v*=.82;drvShake(Math.min(1,Math.abs(c.v)/25));drvBump(Math.abs(c.v)*.6);continue}hit=true;o.v=0;break}}}}
+  if(!hit){for(const o of TRF.list.slice()){if(Math.hypot(o.x-nx,o.z-nz)<(o.len||2)/2+S.len/2-.6){const rx=o.x-nx,rz=o.z-nz,ff=rx*f.x+rz*f.z,ss=Math.abs(rx*l.x+rz*l.z);if(Math.abs(ff)<(o.len||2)/2+S.len/2-.3&&ss<(o.hw||.5)+S.hw){/* un motard percuté tombe (la voiture continue, un peu ralentie) */if(!o.car&&Math.abs(c.v)>1.4&&typeof mtFall==="function"){mtFall(o,f.clone().multiplyScalar(Math.sign(c.v)||1),Math.abs(c.v));c.v*=.82;drvShake(Math.min(1,Math.abs(c.v)/25));drvBump(Math.abs(c.v)*.6);continue}hit=true;o.v=0;break}}}}
   if(!hit)for(const o of DRV.left.concat(DRV.parked||[])){if(o.g===c.g)continue;const rx=o.g.position.x-nx,rz=o.g.position.z-nz;if(Math.abs(rx)>8||Math.abs(rz)>8)continue;const ff=rx*f.x+rz*f.z,ss=rx*l.x+rz*l.z;if(Math.abs(ff)<S.len-.4&&Math.abs(ss)<S.hw*2-.1){hit=true;break}}
   if(hit){const imp=Math.abs(c.v);c.v*=-.25;c.vl*=-.3;if(imp>3){drvShake(Math.min(1,imp/20));drvBump(imp)}}else{c.x=nx;c.z=nz}
   // passants : ils s'écartent d'un bond (jamais traversés)
@@ -19074,16 +19082,16 @@ function kayTick(dt){const p=KAY.p;if(!p)return;const px=P.x*K,pz=P.y*K,dP=Math.
   if(KAY.phase==="talk"||KAY.phase==="arrived"){face(px,pz,5);if(KAY.phase==="arrived"){KAY.t=(KAY.t||0)+dt;if(KAY.t>7){KAY.phase="leave";KAY.path=KAY.back;KAY.i=0}}}
   else if(KAY.path&&KAY.i<KAY.path.length){const q=KAY.path[KAY.i];const dx=q.x-g.position.x,dz=q.z-g.position.z,dl=Math.hypot(dx,dz);
     // elle attend si l'on traîne (sauf en partant)
-    const lag=KAY.phase==="lead"&&dP>5.5;if(lag){KAY.wait+=dt;face(px,pz,4);KAY.talkT-=dt;if(KAY.talkT<=0&&dP>7){KAY.talkT=9;fnSub("Kayla",["« Hé, par ici ! »","« Tu viens ? C'est par là ! »","« Je t'attends ! »"][Math.floor(Math.random()*3)],2.4)}}
+    /* maj-26 : elle s'arrête quand on ne la suit plus (à plus de 6 m) et ne repart que quand on l'a rejointe (moins de 3,2 m) : plus d'hésitation sur place */if(KAY.phase==="lead"){if(dP>6)KAY.lagS=1;else if(dP<3.2)KAY.lagS=0}else KAY.lagS=0;const lag=!!KAY.lagS;if(lag){KAY.wait+=dt;face(px,pz,4);KAY.talkT-=dt;if(KAY.talkT<=0&&dP>7){KAY.talkT=9;fnSub("Kayla",["« Hé, par ici ! »","« Tu viens ? C'est par là ! »","« Je t'attends ! »"][Math.floor(Math.random()*3)],2.4)}}
     else if(dl<.25){KAY.i++;if(KAY.i>=KAY.path.length){if(KAY.phase==="lead")kayArrive();else if(KAY.phase==="come"){KAY.path=[{x:px,z:pz}];KAY.i=0}}}
-    else{const ang=face(q.x,q.z,6.5),fwd=Math.max(0,Math.cos(ang));const sp=fwd>.4?Math.min(dl,(KAY.phase==="come"?1.3:1.22)*dt*fwd):0;
+    else{const ang=face(q.x,q.z,6.5);/* maj-26 : elle se tourne d'abord, puis marche à vitesse normale (plus de petits pas glissés à moitié tournée) */if(ang>.45)KAY.go=0;else if(ang<.2)KAY.go=1;const sp=KAY.go?Math.min(dl,(KAY.phase==="come"?1.3:1.22)*dt):0;
       // personne devant (le joueur) : elle s'arrête
       const nx=g.position.x+dx/dl*sp,nz=g.position.z+dz/dl*sp;if(Math.hypot(nx-px,nz-pz)<.55&&KAY.phase!=="come"){}else if(sp>0){g.position.x=nx;g.position.z=nz;moving=true;KAY.spd=sp/dt}}
     if(KAY.phase==="come"&&dP<2.0){KAY.path=null;kayTalk()}}
   // hauteur : place, ou plancher / volée de l'escalier du bâtiment où elle se trouve
   const b=fbuBAt(g.position.x,g.position.z);if(b){if(KAY.b!==b){KAY.b=b}KAY.y=fbuSurf(b,g.position.x,g.position.z,KAY.y)}else{KAY.b=null;KAY.y=FBU.plazaY||groundY(g.position.x,g.position.z)}
   g.position.y=KAY.y;g.rotation.y=KAY.ry;
-  if(KAY.phase!=="talk"||!p.A.wave||!p.A.wave.isRunning()){const w=moving?"walk":"idle",ts=moving?Math.max(.4,(KAY.spd||1.2)/((PNJ.speeds&&PNJ.speeds.walk)||1.7)):1;if(p.cur!==w&&!(KAY.phase==="talk"&&p.cur==="wave"))pnjPlay(p,w,ts,.3);else if(moving&&p.A.walk)p.A.walk.timeScale=ts}
+  if(KAY.phase!=="talk"||!p.A.wave||!p.A.wave.isRunning()){KAY.mvT=moving?.18:Math.max(0,(KAY.mvT||0)-dt);const mv2=KAY.mvT>0;const w=mv2?"walk":"idle",ts=mv2?Math.max(.6,(KAY.spd||1.2)/((PNJ.speeds&&PNJ.speeds.walk)||1.7)):1;if(p.cur!==w&&!(KAY.phase==="talk"&&p.cur==="wave"))pnjPlay(p,w,ts,.3);else if(mv2&&p.A.walk)p.A.walk.timeScale=ts}
   p.mixer.update(dt);
   // visible seulement si le joueur est au même niveau (ou dehors avec elle)
   const C=FBU.cur;g.visible=!C||!KAY.b||C.b!==KAY.b||Math.abs(C.y-KAY.y)<2.2||dP<4;
@@ -19912,7 +19920,7 @@ function mt25Clean(){const S=mt25Path();if(!S)return;const segX=(a,b,c,d)=>{cons
 {const o=decCleanBuilds;decCleanBuilds=function(){const was=DEC.cleaned;const r=o();if(!was&&!window.NOMT25){try{mt25Clean()}catch(e){console.warn("Montaigne",e)}}return r}}
 /* motard tombé sans violence (poussé, accroché doucement) : il ne reste pas à terre — il se relève et s'enfuit en courant, loin du joueur.
    Après un choc violent, rien ne change (il reste à terre). */
-{const o=mtTick;mtTick=function(dt){if(window.NOMT25)return o(dt);for(const r of MTFL.list){if(r.spin||r.air||!r.p||!r.p.grp.parent)continue;const p=r.p;
+{const o=mtTick;mtTick=function(dt){if(window.NOMT25)return o(dt);for(const r of MTFL.list){if(r.spin||r.vio26||r.air||!r.p||!r.p.grp.parent)continue;const p=r.p;
     if(!r.u25){const T0=r.nm&&r.C[r.nm]?r.C[r.nm].duration*.9:1;if(r.t+dt<=T0)continue;r.down=1;r.u25={st:"up",t:0};const st=C2(p,r.C,"standup");if(st){st.setLoop(THREE.LoopOnce,1);st.clampWhenFinished=true;drvSwap(p,p.A[r.nm]||st,st,true);r.u25.a=st}continue}
     const U=r.u25;U.t+=dt;
     if(U.st==="up"){const D=U.a?U.a.getClip().duration:1.2;if(U.t>D*.92){const run=C2(p,r.C,"jogging");const away=new THREE.Vector3(p.grp.position.x-P.x*K,0,p.grp.position.z-P.y*K);if(away.lengthSq()<1e-4)away.set(1,0,0);away.normalize();U.dir=away;p.grp.rotation.y=Math.atan2(away.x,away.z);
@@ -19933,6 +19941,656 @@ function mt25Clean(){const S=mt25Path();if(!S)return;const segX=(a,b,c,d)=>{cons
     if(!moved){const dl=ev();if(dl>.95&&bend<.21){for(const b of sp)b.rotation.x+=.03/sp.length;if(ev()<dl-.002){bend+=.03;moved=true}else for(const b of sp)b.rotation.x-=.03/sp.length}}
     if(!moved)break}
   BKE.tw25=tw;BKE.bd25=bend;top.updateMatrixWorld(true)}catch(e){}}}
+
+/* ===================== maj-26 ===================== */
+/* université : en sortant d'un bâtiment (hall, facultés, bibliothèque…), la caméra ne traverse plus le mur.
+   Près d'un bâtiment, dehors, elle reste derrière le joueur mais s'arrête devant les murs ; elle reprend sa distance en douceur en s'éloignant,
+   puis rejoint la caméra habituelle. Elle garde sa propre douceur (elle ne saute pas à la sortie). */
+const GU26={cd:null,last:null};
+function gu26Doors(b){if(b._d26)return b._d26;const E=b.entry||{},L=[];if(E.side)L.push({side:E.side,at:E.at,w:E.w||3.2});for(const d of b.doors||[])if(d.lvl===0)L.push({side:d.side,at:d.at,w:2.6});return b._d26=L}
+function gu26Cam(dt){if(window.NOGU26||typeof FBU==="undefined"||!FBU.built||!FBU.B||(typeof CINE!=="undefined"&&CINE.on)||!playerWalk||P.onMoto||(typeof BKE!=="undefined"&&BKE.on)){GU26.cd=null;return}
+  if(FBU.cur){GU26.last=ICAM.cd;GU26.cd=null;return}
+  const px=P.x*K,pz=P.y*K;let dB=1e9;for(const b of FBU.B){if(b.bridge)continue;const d=Math.hypot(Math.max(b.x0-px,0,px-b.x1),Math.max(b.z0-pz,0,pz-b.z1));if(d<dB)dB=d}
+  if(dB>10){GU26.cd=null;GU26.last=null;return}
+  const rawP=camera.position.clone(),rawQ=camera.quaternion.clone(),fy=playerWalk.position.y;
+  // un bâtiment est plein, sauf par ses portes du rez-de-chaussée : la caméra peut regarder depuis l'entrée (cloisons du hall respectées), jamais à travers un mur
+  const hit=(x,z)=>{for(const b of FBU.B){if(b.bridge)continue;if(!(x>b.x0-.3&&x<b.x1+.3&&z>b.z0-.3&&z<b.z1+.3))continue;const[a,c]=b.Lc(x,z);
+      for(const d of gu26Doors(b)){const along=d.side==="bL"||d.side==="bR"?a:c,inw=d.side==="bL"?c:d.side==="bR"?b.Lb-c:d.side==="a0"?a:b.La-a;
+        if(Math.abs(along-d.at)<d.w/2-.3&&inw>-.4&&inw<4)return inw>.3&&typeof fbuHitB==="function"?fbuHitB(b,0,x,z):false}
+      return true}return false};
+  ICAM.cd=GU26.cd!=null?GU26.cd:(GU26.last!=null?GU26.last:null);const y0=ICAM.y;intCam(dt,fy,fy+(dB<5?FBU.H-.15:9),hit,Math.min(CAM.d,6));GU26.cd=ICAM.cd;GU26.last=null;
+  if(dB>6){const w=Math.min(1,(dB-6)/4),s=w*w*(3-2*w);camera.position.lerp(rawP,s);camera.quaternion.slerp(rawQ,s)}camera.updateMatrixWorld(true)}
+{const o=updateCamera;updateCamera=function(dt){o(dt);try{gu26Cam(Math.min(dt,.05))}catch(e){if(!GU26.err){GU26.err=String(e);console.warn("caméra université",e)}}}}
+/* Porte du Non-Retour : quelques secondes avant de la franchir, on aperçoit le guérisseur du village qui sort en courant de derrière
+   un des poteaux du monument ; si l'on essaie de le suivre, il disparaît. */
+const NR26={p:null,cool:0,st:0};
+function nr26Tick(dt){if(window.NONR26||typeof OUI==="undefined"||!OUI.ready||(typeof DAH!=="undefined"&&(DAH.on||DAH.warping))||(typeof CINE!=="undefined"&&CINE.on)){if(NR26.p)nr26Gone();return}
+  const gx=ouiGX(OUI.PX),gz=ouiGZ(OUI.PZ),x=P.x*K,z=P.y*K,dG=Math.hypot(x-gx,z-gz);NR26.cool=Math.max(0,NR26.cool-dt);
+  if(dG<400&&typeof MO!=="undefined"&&!(MO.tpl&&MO.tpl.moine_h)&&typeof moLoad==="function"&&!MO.loading)moLoad();
+  if(!NR26.p){// on arrive face à la Porte, côté avenue, et l'on va vers elle
+    if(NR26.cool>0||!(MO.tpl&&MO.tpl.moine_h))return;const ahead=gz-z;if(!(ahead>9&&ahead<30&&Math.abs(x-gx)<11))return;
+    const vz=(z-(NR26.lz==null?z:NR26.lz))/Math.max(dt,1e-3);NR26.lz=z;if(vz<.8)return;
+    const s=x<gx?1:-1;// il surgit derrière le poteau du côté opposé au joueur, et s'enfuit vers l'extérieur
+    const p=pnjMake(MO.tpl.moine_h);scene.add(p.grp);const px0=gx+s*5.35,pz0=gz+1.15;p.grp.position.set(px0,groundY(px0,pz0),pz0);
+    const dir=new THREE.Vector3(s*.82,0,.57).normalize();p.grp.rotation.y=Math.atan2(dir.x,dir.z);const C=pnjClips(p.v.tpl),run=C.jogging?"jogging":C.run?"run":"walk";pnjPlay(p,run,run==="walk"?1.7:1.25,0);
+    NR26.p=p;NR26.dir=dir;NR26.t=0;NR26.d0=null;NR26.cool=90;return}
+  const p=NR26.p,g=p.grp;NR26.t+=dt;const sp=4.3;g.position.x+=NR26.dir.x*sp*dt;g.position.z+=NR26.dir.z*sp*dt;g.position.y=groundY(g.position.x,g.position.z);p.mixer.update(dt);
+  const dP=Math.hypot(x-g.position.x,z-g.position.z),vx=x-(NR26.px==null?x:NR26.px),vz=z-(NR26.pz==null?z:NR26.pz);NR26.px=x;NR26.pz=z;
+  // on le suit (on file droit sur lui plutôt que vers la Porte) → il n'est plus là ; sinon il s'éloigne et se perd hors de vue
+  const vl=Math.hypot(vx,vz)/Math.max(dt,1e-3),hx=(g.position.x-x)/(dP||1),hz=(g.position.z-z)/(dP||1),vn=Math.hypot(vx,vz)||1,dh=(vx*hx+vz*hz)/vn,gl=Math.hypot(gx-x,gz-z)||1,dg=(vx*(gx-x)+vz*(gz-z))/(vn*gl),fol=vl>.6&&dh>.9&&dh>dg+.04;
+  if(fol)NR26.fol=(NR26.fol||0)+dt;else NR26.fol=0;if((NR26.t>.8&&NR26.fol>.35)||dP<6||NR26.t>7||z>gz+.5)nr26Gone()}
+function nr26Gone(){if(NR26.p){scene.remove(NR26.p.grp);NR26.p=null;NR26.px=NR26.pz=null;NR26.fol=0}}
+{const o=updateMeshes;updateMeshes=function(dt){o(dt);try{nr26Tick(Math.min(dt,.05))}catch(e){if(!NR26.err){NR26.err=String(e);console.warn("guérisseur porte",e)}}}}
+/* portière : elle ne traverse jamais le joueur.
+   - En montant, le joueur se place juste derrière le bord libre de la portière (hors de l'arc qu'elle balaie), comme on le fait en vrai ;
+   - à chaque image, la portière ne s'ouvre / se ferme que jusqu'au contact du corps (jambes, bassin, buste, tête, bras) resté dehors :
+     elle bute contre lui au lieu de passer au travers. */
+const DR26={b:["Hips","Spine","Spine1","Spine2","Neck","Head","LeftUpLeg","RightUpLeg","LeftLeg","RightLeg","LeftFoot","RightFoot","LeftArm","RightArm"],r:[.16,.16,.16,.17,.08,.12,.11,.11,.08,.08,.07,.07,.08,.08]};
+function dr26Samples(d){if(d._s26)return d._s26;const pts=[];const v=new THREE.Vector3();d.piv.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(d.piv.matrixWorld).invert();
+  for(const m of d.piv.children){if(!m.isMesh||!m.geometry)continue;const P=m.geometry.attributes.position;m.updateMatrixWorld(true);const st=Math.max(1,Math.floor(P.count/180));for(let i=0;i<P.count;i+=st){v.fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv);pts.push(v.clone())}}
+  let L=0;for(const p of pts)L=Math.max(L,Math.hypot(p.x,p.z));d._L26=L;return d._s26=pts}
+function dr26Hit(g,d,a){const S=dr26Samples(d),B=playerWalk.userData.B||rideBones(playerWalk);d.piv.rotation.y=-a;d.piv.updateMatrixWorld(true);playerWalk.updateMatrixWorld(true);
+  const c=DRV.car,F=drvFrame(g,c.key),hw=c.S.hw,sph=[];for(let i=0;i<DR26.b.length;i++){const b=B[DR26.b[i]];if(!b)continue;const p=b.getWorldPosition(new THREE.Vector3());const lat=(p.x-g.position.x)*F.l.x+(p.z-g.position.z)*F.l.z;if(Math.abs(lat)<hw+.02)continue;sph.push([p,DR26.r[i]+.03])}
+  if(!sph.length)return false;const w=new THREE.Vector3();for(const q of S){w.copy(q).applyMatrix4(d.piv.matrixWorld);for(const[p,r]of sph)if(w.distanceToSquared(p)<r*r)return true}return false}
+{const o=doorSet;doorSet=function(g,ang){const d=g&&g.userData.door;if(window.NODR26||!d||typeof DRV==="undefined"||!DRV.on||!DRV.car||DRV.car.g!==g||!playerWalk)return o(g,ang);
+  try{let a=d.a||0;const dir=Math.sign(ang-a);let hitNow=null;
+    while(Math.abs(ang-a)>1e-4){const nx=a+dir*Math.min(.025,Math.abs(ang-a));if(dr26Hit(g,d,nx)){if(hitNow==null)hitNow=dr26Hit(g,d,a);if(!hitNow)break}a=nx}
+    return o(g,a)}catch(e){return o(g,ang)}}}
+{const o=drvEnter;drvEnter=function(c){o(c);try{if(window.NODR26||!DRV.on||!DRV.car||DRV.ph!=="in")return;const d=DRV.car.g.userData.door;if(!d)return;dr26Samples(d);const H=d.piv.getWorldPosition(new THREE.Vector3()),F=drvFrame(DRV.car.g,DRV.car.key);
+  const need=d._L26+.32;let moved=0;while(Math.hypot(DRV.start.x-H.x,DRV.start.z-H.z)<need&&moved<.75){DRV.start.addScaledVector(F.f,-.05);moved+=.05}DRV.start.y=groundY(DRV.start.x,DRV.start.z);DRV.mv26=moved}catch(e){}}}
+/* éjection des motards plus réaliste :
+   - le motard garde l'élan de sa moto (il continue dans le sens où il roulait) en plus de la poussée du choc ;
+   - un choc franc le fait basculer par-dessus le guidon (rotation avant, comme une vraie chute), pas une toupie ;
+   - il touche le sol, rebondit à peine et glisse en frottant avant de s'arrêter (plus de longue glissade sans frottement).
+   - une voiture conduite par le joueur fait tomber le motard dès un choc modéré (pas seulement à pleine vitesse). */
+{const o=mtFall;mtFall=function(c,dir,sp){if(window.NOMT26||!c||c.car||c.mtf)return o(c,dir,sp);const n0=MTFL.list.length,mv=c.v||0,hx=Math.sin(c.ry),hz=Math.cos(c.ry);o(c,dir,sp);
+  try{const violent=sp>9;for(let i=n0;i<MTFL.list.length;i++){const r=MTFL.list[i];const pas=i>n0;r.vx+=hx*mv*(pas?.6:.75);r.vz+=hz*mv*(pas?.6:.75);if(pas){/* le passager part de son côté, un peu moins loin : jamais superposé au pilote */const sd=Math.random()<.5?-1:1;r.vx+=-hz*sd*1.8;r.vz+=hx*sd*1.8;r.vx*=.85;r.vz*=.85}const hs=Math.hypot(r.vx,r.vz);
+      {const cap=violent?10.5:5.5;if(hs>cap){r.vx*=cap/hs;r.vz*=cap/hs}}if(violent){r.spin=0;r.tum=(2.2+Math.random()*1.2)*(1+sp/30);r.pitch=0;r.vy=Math.min(3.1,1.4+sp*.11)}else{r.tum=hs>3?1.2:0;r.pitch=0}r.fric=violent?3.2:4.5;r.vio26=violent;r.p.grp.rotation.order="YXZ";r.yaw0=Math.atan2(r.vx,r.vz)}}catch(e){}}}
+{const o=mtTick;mtTick=function(dt){if(!window.NOMT26)for(const r of MTFL.list){const g=r.p&&r.p.grp;if(!g||r.tum==null)continue;
+    if(r.air){r.pitch+=r.tum*dt;g.rotation.x=Math.min(1.1,r.pitch)*.6}
+    else{if(!r.land26){r.land26=1;// petit rebond à l'impact, puis glissade freinée
+        if(Math.hypot(r.vx,r.vz)>3.5&&r.vy<-3){r.vy=Math.min(2.2,-r.vy*.22);r.air=true;g.position.y+=.02;r.tum*=.3;continue}}
+      g.rotation.x+=(0-g.rotation.x)*Math.min(1,dt*6);const k=Math.max(0,1-dt*(r.fric||4));r.vx*=k;r.vz*=k}}
+  o(dt)}}
+/* conducteurs PNJ qui contournent un obstacle : ils braquent vraiment.
+   Avant, la voiture glissait de côté (en crabe) pendant le déport. Maintenant le déport latéral est limité par la vitesse
+   (une voiture ne se décale qu'en avançant, ~27° au plus), et la carrosserie pointe dans le sens où elle se déplace réellement. */
+{const o=trfTick;trfTick=function(dt){if(window.NOTR26||typeof TRF==="undefined"||!TRF.list)return o(dt);const pre=new Map();for(const c of TRF.list)if(c.lane)pre.set(c,[c.off||0,c.x,c.z]);o(dt);if(!(dt>0))return;
+  for(const c of TRF.list){const q=pre.get(c);if(!q||c.ctl||c.mtf)continue;const d=(c.off||0)-q[0];if(Math.abs(d)<1e-5&&!c.yw26)continue;
+    if(c.dg&&Math.abs(d)>1e-5){const fwd=Math.max(0,c.v||0)+((c.v||0)<1.4&&c.vmax>1?1.4-(c.v||0):0),mx=Math.max(.02,fwd*.5)*dt;if(Math.abs(d)>mx){c.off=q[0]+Math.sign(d)*mx;const p2=trfAt(c.lane,c.t,c.off);c.x=p2.x;c.z=p2.z}}
+    const mx2=c.x-q[1],mz2=c.z-q[2],ml=Math.hypot(mx2,mz2);if(c.dg&&ml>.004){const want=Math.atan2(mx2,mz2)+(CAR_FRONT[c.key]||0);let da=want-c.ry;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;c.ry+=da*Math.min(1,dt*5);c.yw26=1}
+    else if(!c.dg)c.yw26=0;c.g.position.x=c.x;c.g.position.z=c.z;c.g.rotation.y=c.ry}}}
+
+/* ===================== maj-26 : l'oranger près de la coulée, et la cueillette des oranges pour la mère =====================
+   Après les poissons, la mère demande des oranges pour faire du jus. L'oranger pousse à l'entrée de la forêt, près de la coulée.
+   Le joueur porte un petit panier à la main (bras le long du corps, comme les passants avec leur mallette). Chaque appui = une orange :
+   il joue le vrai mouvement de cueillette ; les oranges cueillables sont posées exactement là où sa main arrive dans ce mouvement
+   (mesuré sur son squelette), jamais l'inverse. Pendant la cueillette, le crocodile de la coulée s'approche et le mord :
+   la cueillette est en pause (le panier reste sous l'arbre) le temps de la quête du guérisseur, puis elle reprend.
+   Oranges rapportées avant 18 h 30 : on peut aller jouer aux cartes. Après : seulement le conte du vieux, puis le lendemain matin. */
+const OR={built:false,N:9,spots:[],fruits:[],pick:null,bk:null,held:null,ikW:1};
+const OR_ME=()=>NAME||"Toi";
+/* ---------- textures ---------- */
+function orCanvas(w,h,f){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");f(g,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;if("colorSpace" in t)t.colorSpace=THREE.SRGBColorSpace;else t.encoding=THREE.sRGBEncoding;return t}
+function orRnd(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%100000)/100000}}
+function orBarkTex(){return orCanvas(256,512,(g,w,h)=>{const r=orRnd(7);g.fillStyle="#5d5146";g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){const x=r()*w,y=r()*h,l=8+r()*40,v=70+r()*55|0;g.strokeStyle=`rgba(${v},${v-8},${v-18},${.25+r()*.35})`;g.lineWidth=1+r()*2.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*4,y+l);g.stroke()}
+  for(let i=0;i<70;i++){const x=r()*w,y=r()*h;g.strokeStyle=`rgba(30,24,20,${.35+r()*.3})`;g.lineWidth=1.2+r()*2;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++)g.lineTo(x+(r()-.5)*7,y+k*(8+r()*10));g.stroke()}
+  for(let i=0;i<120;i++){const x=r()*w,y=r()*h,s=2+r()*7;g.fillStyle=`rgba(${120+r()*40|0},${130+r()*40|0},${95+r()*30|0},${.18+r()*.2})`;g.beginPath();g.ellipse(x,y,s,s*.6,r()*3,0,6.3);g.fill()}})}
+/* une grappe de feuilles d'agrume : ovales pointues, vert sombre brillant, nervure claire, dos plus pâle */
+function orLeafTex(){return orCanvas(512,512,(g,w,h)=>{const r=orRnd(11);g.clearRect(0,0,w,h);
+  const leaf=(x,y,a,L,W,c)=>{g.save();g.translate(x,y);g.rotate(a);const gr=g.createLinearGradient(-W,0,W,0);gr.addColorStop(0,c[0]);gr.addColorStop(.5,c[1]);gr.addColorStop(1,c[2]);g.fillStyle=gr;
+    g.beginPath();g.moveTo(0,0);g.bezierCurveTo(W*1.05,L*.18,W*.95,L*.72,0,L);g.bezierCurveTo(-W*.95,L*.72,-W*1.05,L*.18,0,0);g.fill();
+    g.strokeStyle="rgba(190,220,140,.55)";g.lineWidth=1.6;g.beginPath();g.moveTo(0,2);g.lineTo(0,L*.96);g.stroke();
+    g.strokeStyle="rgba(170,205,120,.22)";g.lineWidth=.8;for(let k=1;k<8;k++){const yy=L*k/9;g.beginPath();g.moveTo(0,yy);g.lineTo(W*.75,yy+L*.08);g.moveTo(0,yy);g.lineTo(-W*.75,yy+L*.08);g.stroke()}
+    g.fillStyle="rgba(255,255,255,.10)";g.beginPath();g.ellipse(W*.28,L*.4,W*.18,L*.22,-.15,0,6.3);g.fill();g.restore()};
+  const pal=[["#2c5a1c","#3f7a27","#30621f"],["#336a20","#4e8c2e","#3a7424"],["#24501b","#356e22","#2a5c1d"],["#3d7524","#5a9a34","#447f29"]];
+  // tige centrale puis une douzaine de feuilles alternées, de tailles et d'inclinaisons variées
+  g.strokeStyle="#4b5a2a";g.lineWidth=5;g.beginPath();g.moveTo(256,500);g.quadraticCurveTo(250,300,262,60);g.stroke();
+  for(let i=0;i<15;i++){const t=i/15,y=490-t*430,x=256+(r()-.5)*14,s=i%2?1:-1,L=110+r()*80-t*20,W=34+r()*16;leaf(x,y,s*(.55+r()*.7)+Math.PI,L,W,pal[(r()*4)|0])}
+  leaf(262,64,Math.PI+(r()-.5)*.4,120,36,pal[1])})}
+function orPeelTex(){return orCanvas(256,128,(g,w,h)=>{const r=orRnd(23);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#f39a1a");gr.addColorStop(.5,"#f6a524");gr.addColorStop(1,"#e88812");g.fillStyle=gr;g.fillRect(0,0,w,h);
+  for(let i=0;i<5200;i++){const x=r()*w,y=r()*h,s=.6+r()*1.4,v=r();g.fillStyle=v<.5?`rgba(160,70,0,${.18+r()*.2})`:`rgba(255,210,120,${.12+r()*.18})`;g.beginPath();g.arc(x,y,s,0,6.3);g.fill()}
+  for(let i=0;i<14;i++){const x=r()*w,y=r()*h;g.fillStyle=`rgba(120,140,40,${.10+r()*.15})`;g.beginPath();g.ellipse(x,y,6+r()*14,4+r()*8,r()*3,0,6.3);g.fill()}})}
+function orBumpTex(){return orCanvas(256,128,(g,w,h)=>{const r=orRnd(31);g.fillStyle="#888";g.fillRect(0,0,w,h);for(let i=0;i<4200;i++){const x=r()*w,y=r()*h,s=.7+r()*1.3;g.fillStyle=`rgba(40,40,40,${.35+r()*.3})`;g.beginPath();g.arc(x,y,s,0,6.3);g.fill()}})}
+function orWeaveTex(){return orCanvas(256,256,(g,w,h)=>{g.fillStyle="#7a5a32";g.fillRect(0,0,w,h);const r=orRnd(41);
+  for(let y=0;y<h;y+=16)for(let x=0;x<w;x+=16){const o=((x/16+y/16)%2)?0:1;const gr=g.createLinearGradient(x,y,o?x+16:x,o?y:y+16);gr.addColorStop(0,"#9c7642");gr.addColorStop(.5,"#c79b5c");gr.addColorStop(1,"#8b6636");g.fillStyle=gr;
+    g.beginPath();o?g.ellipse(x+8,y+8,8,5.5,0,0,6.3):g.ellipse(x+8,y+8,5.5,8,0,0,6.3);g.fill();g.strokeStyle="rgba(50,32,15,.55)";g.lineWidth=1;g.stroke()}
+  for(let i=0;i<500;i++){g.fillStyle=`rgba(40,25,10,${r()*.15})`;g.fillRect(r()*w,r()*h,1+r()*2,1)}})}
+/* ---------- l'oranger ---------- */
+function orFreeAt(x,z,R){const k0=Math.floor(x/8),k1=Math.floor(z/8),n=Math.ceil(R/8)+1;for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const L=FR.trunks.get((k0+a)*4096+(k1+b));if(!L)continue;for(const t of L)if(Math.hypot(x-t[0],z-t[1])<R+t[2])return false}
+  if(typeof obsHit==="function"&&OBS&&OBS.g&&obsHit(x,z,R*.6))return false;return true}
+function orSite(){if(typeof STR==="undefined"||!STR.pts||STR.pts.length<60||!FR.built)return null;
+  for(let i=50;i<64;i++){const p=STR.pts[i],q=STR.pts[i+1],l=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/l,nz=(q[0]-p[0])/l;
+    for(const off of[7,8.5,10,11.5])for(const s of[1,-1]){const x=p[0]+nx*s*((p[2]||5)/2+off),z=p[1]+nz*s*((p[2]||5)/2+off);if(lacDepth(x,z)>0)continue;if(orFreeAt(x,z,5.2))return{x,z,sx:p[0],sz:p[1],nx:-nx*s,nz:-nz*s}}}
+  return null}
+function orBuild(){if(OR.built||OR.building)return;const S=orSite();if(!S)return;OR.building=true;OR.site=S;const[ox,oz]=vilO(),wx=ox+S.x,wz=oz+S.z,gy=groundY(wx,wz);OR.wx=wx;OR.wz=wz;OR.gy=gy;
+  const G=new THREE.Group();G.position.set(wx,gy,wz);OR.g=G;const r=orRnd(101);
+  const bark=new THREE.MeshStandardMaterial({map:orBarkTex(),roughness:.95,metalness:0,color:"#efe6da"});
+  // tronc court et un peu tordu, qui se divise en quatre charpentières, puis en branches plus fines
+  const tube=(pts,r0,r1,seg=10)=>{const cu=new THREE.CatmullRomCurve3(pts);const geo=new THREE.TubeGeometry(cu,seg*2,1,9,false);const P=geo.attributes.position,n=geo.attributes.normal;
+    for(let i=0;i<P.count;i++){const ring=Math.floor(i/10),t=Math.min(1,ring/(seg*2)),c=cu.getPointAt(t),rr=r0+(r1-r0)*t;P.setXYZ(i,c.x+n.getX(i)*rr,c.y+n.getY(i)*rr,c.z+n.getZ(i)*rr)}geo.computeVertexNormals();const m=new THREE.Mesh(geo,bark);m.castShadow=m.receiveShadow=true;G.add(m);return cu};
+  tube([new THREE.Vector3(0,-.15,0),new THREE.Vector3(.03,.45,.02),new THREE.Vector3(-.02,.85,.04),new THREE.Vector3(0,1.05,0)],.17,.13,6);
+  const tips=[];
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+.4+r()*.5,L=1.3+r()*.5;const d=new THREE.Vector3(Math.cos(a),0,Math.sin(a));
+    const p0=new THREE.Vector3(0,1.0,0),p1=p0.clone().addScaledVector(d,.35).add(new THREE.Vector3(0,.45,0)),p2=p0.clone().addScaledVector(d,.8).add(new THREE.Vector3(0,.95+r()*.3,0)),p3=p0.clone().addScaledVector(d,L).add(new THREE.Vector3(0,1.5+r()*.4,0));
+    tube([p0,p1,p2,p3],.095,.035,6);tips.push(p3);
+    for(let k=0;k<3;k++){const t=.45+k*.18,b0=new THREE.CatmullRomCurve3([p0,p1,p2,p3]).getPointAt(t),aa=a+(r()-.5)*1.6,dd=new THREE.Vector3(Math.cos(aa),.55+r()*.5,Math.sin(aa)).normalize();
+      const b1=b0.clone().addScaledVector(dd,.45+r()*.3),b2=b1.clone().addScaledVector(dd,.4+r()*.3).add(new THREE.Vector3(0,-.12,0));tube([b0,b1,b2],.04,.015,4);tips.push(b2)}}
+  // couronne : feuillage dense, arrondi, un peu plus large que haut, qui descend assez bas (on cueille à hauteur de main)
+  const C=new THREE.Vector3(0,2.45,0),RX=2.05,RY=1.45;OR.C=C;OR.RX=RX;OR.RY=RY;
+  const leafTex=orLeafTex(),lm=new THREE.MeshStandardMaterial({map:leafTex,alphaTest:.45,side:THREE.DoubleSide,roughness:.42,metalness:0,color:"#ffffff"});
+  const cardG=new THREE.PlaneGeometry(.46,.46);cardG.translate(0,.17,0);const NC=MOBILE?1200:3200;const im=new THREE.InstancedMesh(cardG,lm,NC);im.castShadow=true;im.receiveShadow=true;
+  // normales « bombées » : chaque carte reçoit la normale de la surface de la couronne à cet endroit → la couronne se lit comme un volume doux, pas comme des cartes
+  {const nrm=cardG.attributes.normal;im.userData.n=nrm}
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),sc=new THREE.Vector3(),pos=new THREE.Vector3(),col=new THREE.Color();const cards=[];
+  for(let i=0;i<NC;i++){let u,v,w,d;do{u=r()*2-1;v=r()*2-1;w=r()*2-1;d=u*u+v*v+w*w}while(d>1);const shell=Math.pow(r(),.35);const L=Math.sqrt(d)||1;const k=(.55+.45*shell)/L;
+    // bosses de la couronne : quelques lobes pour une silhouette irrégulière
+    const lob=1+.12*Math.sin(u*5.1+w*3.3)+.08*Math.sin(v*4.7+u*2.1);pos.set(C.x+u*k*RX*lob,C.y+v*k*RY*lob*(v<0?.92:1),C.z+w*k*RX*lob);if(pos.y<1.5)pos.y=1.5+r()*.18;
+    e.set((r()-.5)*1.6,r()*6.28,(r()-.5)*1.6);q.setFromEuler(e);const s=.75+r()*.6;sc.set(s,s,s);m4.compose(pos,q,sc);im.setMatrixAt(i,m4);
+    const depth=Math.min(1,shell);const ao=.8+.32*depth,lit=pos.y>C.y?1.18:.98;col.setRGB(ao*lit*(.92+r()*.16),ao*lit*(.95+r()*.1),ao*lit*(.88+r()*.14));im.setColorAt(i,col);cards.push(pos.clone())}
+  im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
+  // les normales de chaque carte pointent vers l'extérieur de la couronne (éclairage de volume)
+  lm.onBeforeCompile=sh=>{sh.uniforms.uC={value:C};sh.vertexShader=sh.vertexShader.replace("#include <beginnormal_vertex>","#include <beginnormal_vertex>\n#ifdef USE_INSTANCING\n{vec3 ip=(instanceMatrix*vec4(position,1.)).xyz;vec3 nn=normalize((ip-uC)*vec3(1.,1.35,1.));vec3 nl=normalize(transpose(mat3(instanceMatrix))*nn);objectNormal=normalize(mix(objectNormal,nl,.8));}\n#endif").replace("void main() {","uniform vec3 uC;\nvoid main() {")};
+  G.add(im);OR.leaves=im;OR.cards=cards;
+  // oranges décoratives sur toute la couronne (surtout à l'extérieur et dessous, comme sur un vrai oranger)
+  const peel=orPeelTex(),bump=orBumpTex();OR.mFruit=new THREE.MeshStandardMaterial({map:peel,bumpMap:bump,bumpScale:.6,roughness:.48,metalness:0});
+  OR.gFruit=new THREE.SphereGeometry(.043,18,14);OR.gFruit.scale(1,.93,1);OR.mCal=new THREE.MeshStandardMaterial({color:"#3d5a1e",roughness:.7});OR.gCal=new THREE.CylinderGeometry(.009,.012,.012,6);
+  const deco=MOBILE?40:95;for(let i=0;i<deco;i++){const a=r()*6.28,b=(r()*1.35-.6);const x=Math.cos(a)*Math.cos(b),y=Math.sin(b),z=Math.sin(a)*Math.cos(b);const k=.96+r()*.09;const p=new THREE.Vector3(C.x+x*RX*k,C.y+y*RY*k,C.z+z*RX*k);if(p.y<1.95)continue;G.add(orFruitMesh(p,r))}
+  // au sol : quelques oranges tombées, et des feuilles sèches
+  const lit=new THREE.MeshStandardMaterial({map:leafTex,alphaTest:.45,side:THREE.DoubleSide,roughness:.9,color:"#8a7a52"});
+  for(let i=0;i<7;i++){const a=r()*6.28,d=.6+r()*1.9;const f=orFruitMesh(new THREE.Vector3(Math.cos(a)*d,.04,Math.sin(a)*d),r);f.rotation.set(r()*3,r()*3,r()*3);if(i<2)f.material=OR.mFruit.clone(),f.material.color.set("#9c7a3a");G.add(f)}
+  for(let i=0;i<26;i++){const a=r()*6.28,d=.3+r()*2.4;const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),lit);m.rotation.set(-Math.PI/2,0,r()*6.28);m.position.set(Math.cos(a)*d,.012+i*.0004,Math.sin(a)*d);m.receiveShadow=true;G.add(m)}
+  scene.add(G);OR.built=true;OR.building=false;try{orSpots()}catch(e){console.warn("oranger : cueillette",e);OR.err=String(e&&e.stack||e)}}
+function orFruitMesh(p,r){const m=new THREE.Mesh(OR.gFruit,OR.mFruit);m.position.copy(p);m.rotation.y=(r?r():Math.random())*6.28;m.castShadow=true;const c=new THREE.Mesh(OR.gCal,OR.mCal);c.position.y=.043;m.add(c);return m}
+/* ---------- où la main arrive vraiment : on rejoue le mouvement de cueillette sur une copie du squelette du joueur ---------- */
+function orMeasure(){if(OR.meas)return OR.meas;const u=playerWalk&&playerWalk.userData;if(!u||!u.mh||!u.A||!u.A.fruit||!THREE.SkeletonUtils)return null;
+  const clip=u.A.fruit.getClip(),ud=[];playerWalk.traverse(o=>{ud.push([o,o.userData]);o.userData={}});let cl;try{cl=THREE.SkeletonUtils.clone(playerWalk)}finally{for(const[o,d]of ud)o.userData=d}cl.position.set(0,0,0);cl.rotation.set(0,0,0);cl.updateMatrixWorld(true);
+  const mx=new THREE.AnimationMixer(cl),a=mx.clipAction(clip);a.play();const B={};cl.traverse(o=>{if(o.isBone){const k=o.name.replace(/^mixamorig\d*:?/,"");if(!B[k])B[k]=o}});
+  if(!B.RightHand||!B.RightHandMiddle2||!B.LeftHand)return null;const at=t=>{a.time=t;mx.update(0);cl.updateMatrixWorld(true);const h=B.RightHand.getWorldPosition(new THREE.Vector3()),m=B.RightHandMiddle2.getWorldPosition(new THREE.Vector3());return{h,p:h.clone().lerp(m,.62),l:B.LeftHand.getWorldPosition(new THREE.Vector3())}};
+  const D=clip.duration,win=[[.35,1.9],[2.6,4.3],[4.8,6.2]],low=[[1.7,2.7],[3.8,4.9],[6.1,7.7]],seg=[];
+  for(let k=0;k<3;k++){let bt=win[k][0],by=-9;for(let t=win[k][0];t<=win[k][1];t+=1/60){const y=at(t).h.y;if(y>by){by=y;bt=t}}let lt=low[k][0],ly=9;for(let t=low[k][0];t<=low[k][1];t+=1/60){const y=at(t).h.y;if(y<ly){ly=y;lt=t}}
+    const pk=at(bt);seg.push({t0:k===0?0:seg[k-1].t1,tp:bt,tr:lt,t1:k===2?D-.02:(lt+(k===0?.35:.3)),off:pk.p.clone()})}
+  // fin de chaque geste : la main redescend au-dessus du panier (tenu dans la main gauche devant le ventre)
+  mx.stopAllAction();mx.uncacheRoot(cl);OR.meas={seg,D};return OR.meas}
+function orSpots(){const M=orMeasure();if(!M){OR.needSpots=true;return}OR.needSpots=false;const S=OR.site,[ox,oz]=vilO();const base=Math.atan2(S.nz,S.nx);OR.spots=[];OR.fruits=[];
+  const fav=M.seg.reduce((s,q)=>s+q.off.z,0)/3,hav=M.seg.reduce((s,q)=>s+q.off.y,0)/3;const Rh=OR.RX*Math.sqrt(Math.max(.1,1-Math.pow((hav-OR.C.y)/OR.RY,2)));const Dp=Rh-.08+fav;
+  const picked=(G.flags&&G.flags.orPk)||0;let id=0;
+  for(const da of[Math.PI*.25,-Math.PI*.25,Math.PI*.75,-Math.PI*.75,Math.PI*1.0,0]){const a=base+Math.PI+da;let dx=Math.cos(a),dz=Math.sin(a);const lx=S.x+dx*Dp,lz=S.z+dz*Dp;if(lacDepth(lx,lz)>0||!orFreeAt(lx,lz,.45))continue;
+    const ry=Math.atan2(-dx,-dz),c=Math.cos(ry),s=Math.sin(ry),wx=ox+lx,wz=oz+lz,gy=groundY(wx,wz);const sp={x:wx,z:wz,ry,gy,f:[]};
+    for(const q of M.seg){const o=q.off;const fx=wx+o.x*c+o.z*s,fz=wz-o.x*s+o.z*c,fy=gy+o.y;const fm=orFruitMesh(new THREE.Vector3(fx-OR.wx,fy-OR.gy,fz-OR.wz));const f={m:fm,id,seg:q,spot:sp,gone:!!(picked&(1<<id))};fm.visible=!f.gone;OR.g.add(fm);sp.f.push(f);OR.fruits.push(f);id++}
+    OR.spots.push(sp);if(OR.spots.length>=4)break}}
+/* ---------- le petit panier tressé ---------- */
+function orBasket(){if(OR.bk)return OR.bk;const g=new THREE.Group(),wv=orWeaveTex();wv.wrapS=wv.wrapT=THREE.RepeatWrapping;wv.repeat.set(4,1);const m=new THREE.MeshStandardMaterial({map:wv,roughness:.92,side:THREE.DoubleSide});
+  const prof=[[.001,0],[.09,0],[.115,.012],[.135,.05],[.15,.11],[.158,.155],[.16,.165]].map(p=>new THREE.Vector2(p[0],p[1]));const body=new THREE.Mesh(new THREE.LatheGeometry(prof,26),m);body.castShadow=true;g.add(body);
+  const rimM=new THREE.MeshStandardMaterial({color:"#8a6434",roughness:.85});const rim=new THREE.Mesh(new THREE.TorusGeometry(.16,.011,8,32),rimM);rim.rotation.x=Math.PI/2;rim.position.y=.165;g.add(rim);
+  // anse : arc de rotin tressé, au-dessus du panier, dans l'axe avant-arrière (local z)
+  const cu=new THREE.CatmullRomCurve3([new THREE.Vector3(0,.16,-.15),new THREE.Vector3(0,.3,-.11),new THREE.Vector3(0,.355,0),new THREE.Vector3(0,.3,.11),new THREE.Vector3(0,.16,.15)]);
+  const h=new THREE.Mesh(new THREE.TubeGeometry(cu,24,.011,8,false),rimM);h.castShadow=true;g.add(h);OR.handleTop=new THREE.Vector3(0,.355,0);
+  // les oranges dedans (posées les unes sur les autres)
+  OR.inB=[];const r=orRnd(77);for(let i=0;i<12;i++){const a=i*2.4,rr=i<6?.075:.04,y=i<6?.05:.1+(i-6)*.004;const f=orFruitMesh(new THREE.Vector3(Math.cos(a)*rr+(r()-.5)*.02,y+.012,Math.sin(a)*rr+(r()-.5)*.02),r);f.visible=false;g.add(f);OR.inB.push(f)}
+  g.visible=false;scene.add(g);return OR.bk=g}
+function orShowN(){const n=(G.flags&&G.flags.orN)||0;if(!OR.inB)return;OR.inB.forEach((f,i)=>f.visible=i<n)}
+/* ---------- état de la quête ---------- */
+function orS(){return G&&G.flags?G.flags.or26||"":""}
+function orPaused(){const s=G&&G.flags?(G.flags.gq||0):0;return s>=1&&!G.flags.gqDone}
+function orHasBk(){return(orS()==="pick"||orS()==="deliver")&&G.flags.orBk==="hand"&&!orPaused()}
+/* panier tenu dans la main gauche, bras le long du corps (comme les passants avec une mallette) ; pendant la cueillette, la main gauche le tient devant le ventre (pose du mouvement) */
+function orCarry(dt){const bk=orBasket();const u=playerWalk&&playerWalk.userData;
+  if(orS()&&(orS()==="pick"||orS()==="deliver")&&G.flags.orBk==="ground"&&G.flags.orBkPos){bk.visible=true;bk.position.set(G.flags.orBkPos[0],groundY(G.flags.orBkPos[0],G.flags.orBkPos[1])+.002,G.flags.orBkPos[1]);bk.rotation.set(0,G.flags.orBkPos[2]||0,0);orShowN();return}
+  if(!orHasBk()||!u||!u.mh||!u.B||(typeof CINE!=="undefined"&&CINE.on&&!OR.cineBk)||P.onMoto||(typeof DRV!=="undefined"&&DRV.on)||(typeof CR!=="undefined"&&CR.on)){bk.visible=false;return}
+  const B=u.B;if(!B.LeftArm||!B.LeftForeArm||!B.LeftHand)return;playerWalk.updateMatrixWorld(true);const ry=playerWalk.rotation.y,f=new THREE.Vector3(Math.sin(ry),0,Math.cos(ry)),l=new THREE.Vector3(Math.cos(ry),0,-Math.sin(ry));
+  const wantIK=OR.pick?0:1;OR.ikW+=(wantIK-OR.ikW)*Math.min(1,dt*7);
+  if(OR.ikW>.01&&!(typeof BKE!=="undefined"&&BKE.on)){const S=B.LeftArm.getWorldPosition(new THREE.Vector3()),L=armReach(B).Left;const sway=OR.sw=(OR.sw||0)+dt*(P.moving?6.2:0);
+    const tgt=S.clone().add(new THREE.Vector3(0,-L*.965,0)).addScaledVector(f,.05+(P.moving?Math.sin(sway)*.05:0)).addScaledVector(l,.07);
+    const h0=B.LeftHand.getWorldPosition(new THREE.Vector3()),t=h0.clone().lerp(tgt,OR.ikW),hq=B.LeftHand.getWorldQuaternion(new THREE.Quaternion());
+    const pole=S.clone().addScaledVector(f,-.4).add(new THREE.Vector3(0,-.25,0));ikLimb(B.LeftArm,B.LeftForeArm,B.LeftHand,t,pole);
+    // la main : paume tournée vers la cuisse, doigts vers le bas
+    const qd=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(0,-1,0));const qa=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),ry);
+    const fa=B.LeftForeArm.getWorldQuaternion(new THREE.Quaternion());bkeSetWQ(B.LeftHand,hq.slerp(fa,OR.ikW*.7));playerWalk.updateMatrixWorld(true)}
+  // le panier pend sous la main gauche, l'anse dans la paume
+  const pm=typeof cylPalm==="function"?cylPalm(B,"Left"):null;const hp=pm?pm.c.clone():B.LeftHand.getWorldPosition(new THREE.Vector3());bk.visible=true;bk.rotation.set(0,ry,0);bk.position.copy(hp).sub(OR.handleTop.clone().applyAxisAngle(new THREE.Vector3(0,1,0),ry)).add(new THREE.Vector3(0,.012,0));bk.updateMatrixWorld(true);
+  try{if(typeof cylWrap==="function")cylWrap(B,"Left",hp,f.clone(),.011+.0095)}catch(e){}orShowN()}
+/* ---------- cueillir : une orange par appui ---------- */
+function orNearSpot(){if(!OR.spots.length)return null;const px=P.x*K,pz=P.y*K;let best=null,bd=3.2;for(const s of OR.spots){if(!s.f.some(f=>!f.gone))continue;const d=Math.hypot(s.x-px,s.z-pz);if(d<bd){bd=d;best=s}}return best}
+function orPickStart(sp){if(OR.pick||!sp)return;const f=sp.f.find(q=>!q.gone);if(!f)return;const u=playerWalk.userData;if(!u||!u.A||!u.A.fruit)return;
+  OR.pick={sp,f,t:0,ph:"move",x0:P.x*K,z0:P.y*K,ry0:playerWalk.rotation.y};P.vx=P.vy=0;
+  // le crocodile de la coulée, la quatrième fois : il s'approche dans le dos pendant que le joueur cueille
+  if(!G.flags.orCroc&&(G.flags.orN||0)>=3&&!(G.flags.gq>=1)&&!G.flags.gqDone)orCrocCome()}
+function orCrocCome(){try{if(typeof CRO==="undefined"||!CRO.list.length)return;const[ox,oz]=vilO(),S=OR.site;let A=CRO.list.reduce((b,a)=>!b||Math.hypot(a.home[0]-S.sx,a.home[1]-S.sz)<Math.hypot(b.home[0]-S.sx,b.home[1]-S.sz)?a:b,null);
+    // il sort de la coulée, derrière le joueur (hors de sa vue), à une dizaine de mètres
+    const px=P.x*K-ox,pz=P.y*K-oz,ry=OR.pick.sp.ry,bx=-Math.sin(ry),bz=-Math.cos(ry);let best=null,bd=1e9;
+    for(const p of STR.pts){const d=Math.hypot(p[0]-px,p[1]-pz);if(d<7||d>16)continue;const back=((p[0]-px)*bx+(p[1]-pz)*bz)/d;const sc=Math.abs(d-10)-back*6;if(sc<bd){bd=sc;best=p}}
+    if(!best)best=[px+bx*9,pz+bz*9];A.x=best[0];A.z=best[1];A.ry=Math.atan2(px-A.x,pz-A.z);A.st="chase";A.t=150;A.burst=1.4;A.cd=0;A.sta=1;A.v=0;A.g.visible=true;G.flags.orCroc=1}catch(e){console.warn("oranger : crocodile",e)}}
+function orPickTick(dt){const k=OR.pick;if(!k)return;const u=playerWalk.userData,a=u.A.fruit,q=k.f.seg;k.t+=dt;
+  // mordu pendant la cueillette : il lâche tout, le panier tombe sous l'arbre
+  if(G.flags.poison||(typeof CR!=="undefined"&&CR.on)){orAbort();return}
+  if(k.ph==="move"){// il se place face à l'arbre, à l'endroit d'où sa main atteint l'orange
+    const w=Math.min(1,k.t/.45),e=w*w*(3-2*w),x=k.x0+(k.sp.x-k.x0)*e,z=k.z0+(k.sp.z-k.z0)*e;P.x=RU(x);P.y=RU(z);let da=k.sp.ry-k.ry0;while(da>Math.PI)da-=6.283;while(da<-Math.PI)da+=6.283;OR.ry=k.ry0+da*e;
+    if(w>=1){k.ph="anim";u.force={clip:"fruit",until:T+1e6,ts:1};k.started=0}return}
+  P.x=RU(k.sp.x);P.y=RU(k.sp.z);OR.ry=k.sp.ry;
+  if(!k.started){if(u.cur==="fruit"){a.time=q.t0;a.paused=false;k.started=1}return}
+  const t=a.time;
+  if(!k.grab&&t>=q.tp){k.grab=1;k.f.m.visible=false;const h=orFruitMesh(new THREE.Vector3(),null);scene.add(h);OR.held=h;try{if(typeof sndPick==="function")sndPick()}catch(e){}}
+  if(OR.held&&k.grab&&!k.drop){const B=u.B,pm=B.RightHand.getWorldPosition(new THREE.Vector3()).lerp(B.RightHandMiddle2?B.RightHandMiddle2.getWorldPosition(new THREE.Vector3()):B.RightHand.getWorldPosition(new THREE.Vector3()),.62);OR.held.position.copy(pm)}
+  if(k.grab&&!k.drop&&t>=q.tr){k.drop=1;k.dt=0;k.dp0=OR.held.position.clone()}
+  if(k.drop&&OR.held){k.dt+=dt;const n=(G.flags.orN||0),tgt=OR.inB[Math.min(n,OR.inB.length-1)].getWorldPosition(new THREE.Vector3()),w=Math.min(1,k.dt/.22);OR.held.position.copy(k.dp0).lerp(tgt,w);OR.held.position.y+=Math.sin(w*Math.PI)*.04;
+    if(w>=1){scene.remove(OR.held);OR.held=null;k.f.gone=true;G.flags.orN=n+1;G.flags.orPk=(G.flags.orPk||0)|(1<<k.f.id);orShowN();
+      if(G.flags.orN>=OR.N){G.flags.or26="deliver";fnSub(OR_ME(),"« Ça devrait suffire pour le jus de maman. »",4)}else toast("Orange cueillie ("+G.flags.orN+"/"+OR.N+")");try{save()}catch(e){}}}
+  if(t>=q.t1-.02||t<q.t0-.05){u.force=null;OR.pick=null}}
+function orAbort(){const k=OR.pick;OR.pick=null;const u=playerWalk&&playerWalk.userData;if(u&&u.force&&u.force.clip==="fruit")u.force=null;
+  if(OR.held){const h=OR.held;OR.held=null;const p=h.position.clone();scene.remove(h);if(k){k.f.gone=false;k.f.m.visible=true}}
+  // le panier lui échappe et tombe au pied de l'arbre
+  const bk=orBasket(),p=bk.visible?bk.position:new THREE.Vector3(P.x*K,0,P.y*K);G.flags.orBk="ground";G.flags.orBkPos=[p.x+.25,p.z+.15,Math.random()*6.28];try{save()}catch(e){}}
+/* le corps reste tourné vers l'arbre pendant le geste */
+{const o=updateMeshes;updateMeshes=function(dt){o(dt);try{if(!REEL||!started)return;if(!OR.built&&VIL&&VIL.built&&typeof FR!=="undefined"&&FR.built&&!OR.building){const[ox,oz]=vilO();if(Math.hypot(P.x*K-ox,P.y*K-oz)<700)orBuild()}
+    if(OR.built&&OR.needSpots)orSpots();if(OR.built&&OR.g)OR.g.visible=Math.hypot(P.x*K-OR.wx,P.y*K-OR.wz)<420;
+    if(OR.pick&&playerWalk){orPickTick(Math.min(dt,.05));if(OR.pick&&OR.ry!=null){playerWalk.rotation.y=OR.ry;playerWalk.updateMatrixWorld(true)}}
+    orCarry(Math.min(dt,.05));orFlow(Math.min(dt,.05))}catch(e){if(!OR.e2){OR.e2=String(e&&e.stack||e);console.warn("oranger",e)}}}}
+/* pendant le geste : on ne bouge pas (le temps du jeu continue) */
+{const o=updatePlayer;updatePlayer=function(dt){if(!OR.pick)return o(dt);const x=P.x,y=P.y;o(dt);P.x=x;P.y=y;P.vx=P.vy=0;P.moving=false}}
+/* le tronc est solide */
+{const o=collide;collide=function(x,y){if(o(x,y))return true;if(!OR.built)return false;const dx=x*K-OR.wx,dz=y*K-OR.wz;return dx*dx+dz*dz<.36*.36}}
+/* ---------- déroulé ---------- */
+function orFlow(dt){if(!G||!G.flags)return;const s=orS();
+  // après la quête du guérisseur : il se souvient des oranges
+  if((s==="pick"||s==="deliver")&&G.flags.orCroc&&G.flags.gqDone&&!G.flags.orBack&&!(typeof CINE!=="undefined"&&CINE.on)){G.flags.orBack=1;fnSub(OR_ME(),"« Yeeeh, les oranges ! Maman va me tuer… »",5);try{save()}catch(e){}}
+  // oranges rapportées après 18 h 30 : le soir, seulement le conte ; à la fin, le lendemain matin
+  if(s==="late"&&!OR.morning&&!(typeof CINE!=="undefined"&&CINE.on)){const h=hour();if(G.flags.conteDone||(typeof CT!=="undefined"&&CT.st==="none"&&(h>=23.45||h<6)))orMorning()}}
+function orMorning(){OR.morning=1;const d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:#000;z-index:99;opacity:1;pointer-events:none";document.body.appendChild(d);
+  // écran noir pendant exactement une seconde : la nuit passe, 9 h le lendemain
+  if(G.min<24*60)G.min=24*60;G.min+=9*60;try{dayRoll()}catch(e){G.min=9*60;G.day++}
+  setTimeout(()=>{try{orMorningScene()}catch(e){console.warn("matin",e);G.flags.or26="done"}d.remove()},1000)}
+const ORV=(x,y,z)=>{const[a,b]=vilW(x,z);return[a,y,b]};
+function orMorningScene(){const M=VIL.mother;if(!M||!M.ch||typeof MOM==="undefined"){G.flags.or26="done";return}const S=MOM.stool,pu=playerWalk.userData,walkP=((MH.speeds[pu.id]||MH.speeds.joueur||{}).walk)||1.3;
+  const inP=[-60.1,-68.1],door=[-60.25,-66.3],out=[-60.55,-64.4];CINE._ry=0;cinePl(inP[0],inP[1],0,"idle");momSet(S[0],S[1],0,"sit",{seat:.42});const toP=()=>plHead();
+  cineStart([
+    {dur:3.6,noClr:true,cam:k=>ORV(-58.2-k*.3,1.55,-61.9),look:()=>ORV(-60.3,1.25,-66.0),start:()=>{cinePath(CINE.pl,[door,out],walkP,walkP,"walk","idle")}},
+    {dur:3.4,noClr:true,cam:k=>ORV(S[0]-1.0,1.35,S[1]+1.4-k*.08),look:()=>ORV(S[0],1.0,S[1]+.1),who:"Ta mère",line:"« Prrr…, Fonlinon. »",start:()=>{HLK.m=toP;cineAt(.2,()=>{CINE.pl.ry=Math.atan2(S[0]-out[0],S[1]-out[1])})}}
+  ],()=>{HLK.m=HLK.p=null;G.flags.or26="done";const[ox,oz]=vilO();P.x=RU(ox+out[0]);P.y=RU(oz+out[1]);try{save()}catch(e){}})}
+/* objectif à l'écran */
+{const o=objective;objective=function(){try{const s=orS();if(!s||s==="done"||orPaused()||(typeof CINE!=="undefined"&&CINE.on))return o();
+  if(s==="pick"&&OR.built){if(G.flags.orBk==="ground"&&G.flags.orBkPos)return{x:RU(G.flags.orBkPos[0]),y:RU(G.flags.orBkPos[1]),t:"Reprends ton panier sous l’oranger"};return{x:RU(OR.wx),y:RU(OR.wz),t:"Cueille des oranges pour ta mère ("+(G.flags.orN||0)+"/"+OR.N+") — l’oranger, près de la coulée"}}
+  if(s==="pick")return o();
+  if(s==="deliver"){if(G.flags.orBk==="ground"&&G.flags.orBkPos)return{x:RU(G.flags.orBkPos[0]),y:RU(G.flags.orBkPos[1]),t:"Reprends ton panier sous l’oranger"};if(VIL.mother&&VIL.mother.p)return{x:RU(VIL.mother.p.x),y:RU(VIL.mother.p.z),t:"Rapporte les oranges à ta mère"}}
+  if(s==="late"){const[wx,wz]=vilW(-32.46,-32.37);return{x:RU(wx),y:RU(wz),t:hour()<18.4?"Il est trop tard pour les cartes… Ce soir, le vieux raconte un conte sous le grand arbre":"Le conte va commencer sous le grand arbre"}}}catch(e){}return o()}}
+/* actions : recevoir la demande, cueillir, reprendre le panier, donner les oranges ; pas de cartes tant que ce n'est pas fini */
+{const o=actions;actions=function(){let A=o();try{if(!G||!G.flags)return A;const s=orS();
+  // la mère reçoit les poissons → elle demande des oranges (une seule fois, au début de l'histoire)
+  for(const a of A)if(a.label==="Donner les poissons à ta mère"&&!a._or){a._or=1;const f=a.fn;a.fn=()=>{f();if(!orS()&&(G.flags.pro==null||G.flags.pro===0)&&!G.flags.proDone){G.flags.or26="pick";G.flags.orN=0;G.flags.orPk=0;G.flags.orBk="hand";
+      setTimeout(()=>fnSub("Ta mère",`« Bon. Maintenant, va me cueillir des oranges sur l’oranger, là-bas, près de la coulée, à l’entrée de la forêt. Tiens, prends ce panier : je veux faire du jus. Et ne traîne pas ! »`,8),5200);try{save()}catch(e){}}}}
+  if(s&&s!=="done")A=A.filter(a=>a.label!=="Jouer aux cartes avec tes amis");
+  if(!s||s==="done"||orPaused()||(typeof CINE!=="undefined"&&CINE.on)||P.onMoto||(typeof DRV!=="undefined"&&DRV.on)||(typeof BKE!=="undefined"&&BKE.on))return A;const px=P.x*K,pz=P.y*K;
+  if((s==="pick"||s==="deliver")&&G.flags.orBk==="ground"&&G.flags.orBkPos&&Math.hypot(px-G.flags.orBkPos[0],pz-G.flags.orBkPos[1])<2.2)A.unshift({x:P.x,y:P.y,r:999,prio:1,label:"Reprendre ton panier",fn:()=>{G.flags.orBk="hand";toast("Tu reprends ton panier.");try{save()}catch(e){}}});
+  if(s==="pick"&&orHasBk()&&!OR.pick){const sp=orNearSpot();if(sp)A.unshift({x:P.x,y:P.y,r:999,prio:1,label:"Cueillir une orange ("+(G.flags.orN||0)+"/"+OR.N+")",fn:()=>orPickStart(orNearSpot())})}
+  if(s==="deliver"&&orHasBk()&&VIL.mother&&VIL.mother.p&&Math.hypot(px-VIL.mother.p.x,pz-VIL.mother.p.z)<3)A.unshift({x:P.x,y:P.y,r:999,prio:1,label:"Donner les oranges à ta mère",fn:orGive})}catch(e){}return A}}
+function orGive(){fnSub("Ta mère","« Toi, je ne vais rien te dire, j’ai déjà fini de préparer et manger ma chose, va manger tes oranges. »",7);G.flags.orBk="";
+  if(hour()<18.5){G.flags.or26="done"}else{G.flags.or26="late";G.flags.conteInv=1}try{save()}catch(e){}}
+
+/* ===================== maj-26 : l'Institut d'Histoire (galerie du Danxomè) et la bibliothèque, refaits avec soin =====================
+   Galerie : parcours chronologique des rois d'Abomey (frise murale), tentures appliquées suspendues, bas-reliefs en terre cuite,
+   asen (autels de fer), statue de Gou, trône royal, vitrines éclairées (récades, calebasses, sabres des Agoojie), maquette de la Porte
+   du Non-Retour, cordons de visite, bancs, éclairage de musée (rails et lampes de tableau), tapis central, accueil et plan de visite.
+   Bibliothèque : chaque salle a sa fonction — rayonnages hauts finis (montants, corniche, plinthe, étiquettes de cote), livres variés,
+   tables de lecture à lampes de banquier, carrels d'étude le long des fenêtres, postes de catalogue, présentoir de nouveautés,
+   journaux, globe, escabeaux, plantes, horloge, tapis ; « Recherche & archives » : rayonnages mobiles, cartons d'archives, table de consultation. */
+const I26={tx:{}};
+function i26T(k,w,h,f,rep){if(I26.tx[k])return I26.tx[k];return I26.tx[k]=fbuTex(f,w,h,rep)}
+/* ---------- textures de la galerie ---------- */
+const I26_KINGS=[["Houégbadja","1645–1685","Poisson et nasse"],["Akaba","1685–1708","Caméléon"],["Agadja","1708–1740","Caravelle"],["Tégbessou","1740–1774","Buffle"],["Kpingla","1774–1789",""],["Agonglo","1789–1797","Ananas"],["Adandozan","1797–1818",""],["Guézo","1818–1858","Buffle"],["Glèlè","1858–1889","Lion"],["Béhanzin","1889–1894","Requin"]];
+// tentures : chaque roi avec son vrai symbole (Glèlè le lion, Béhanzin le requin, Guézo le buffle, Akaba le caméléon, Agadja la caravelle, Agonglo l'ananas, Tégbessou le buffle)
+const I26_AP=[[8,0],[9,1],[7,2],[1,3],[2,4],[5,5],[3,2]];
+// une tenture appliquée : fond noir, bordure de couleur, figure découpée en tissu (silhouette nette, couleurs franches)
+function i26Applique(i){return i26T("ap"+i,256,384,(g,w,h)=>{const C=["#C8302B","#E9B820","#2E8B57","#F3EBDD","#1F4F9A"];g.fillStyle="#141210";g.fillRect(0,0,w,h);g.fillStyle=C[i%5];g.fillRect(0,0,w,14);g.fillRect(0,h-14,w,14);g.fillRect(0,0,14,h);g.fillRect(w-14,0,14,h);
+  for(let x=20;x<w-20;x+=24){g.fillStyle=C[(i+1+x/24|0)%5];g.beginPath();g.moveTo(x,h-14);g.lineTo(x+12,h-34);g.lineTo(x+24,h-14);g.fill()}
+  const cx=w/2,cy=h*.43,col=[C[(i+2)%5],C[(i+3)%5]];g.fillStyle=col[0];
+  const AP=I26_AP[i%I26_AP.length],k=AP[1];if(k===0){/* lion */g.beginPath();for(let a=0;a<6.28;a+=.35){g.lineTo(cx+Math.cos(a)*78,cy+Math.sin(a)*78);g.lineTo(cx+Math.cos(a+.17)*58,cy+Math.sin(a+.17)*58)}g.fill();g.fillStyle=col[1];g.beginPath();g.arc(cx,cy,48,0,6.3);g.fill();g.fillStyle="#141210";g.fillRect(cx-22,cy-12,10,10);g.fillRect(cx+12,cy-12,10,10);g.fillRect(cx-14,cy+16,28,6)}
+  else if(k===1){/* requin */g.beginPath();g.moveTo(cx-100,cy+10);g.quadraticCurveTo(cx-10,cy-60,cx+95,cy);g.lineTo(cx+70,cy+20);g.quadraticCurveTo(cx,cy+40,cx-100,cy+10);g.fill();g.beginPath();g.moveTo(cx-10,cy-34);g.lineTo(cx+10,cy-90);g.lineTo(cx+30,cy-28);g.fill();g.beginPath();g.moveTo(cx-95,cy+8);g.lineTo(cx-120,cy-30);g.lineTo(cx-112,cy+40);g.fill()}
+  else if(k===2){/* buffle */g.fillRect(cx-70,cy-20,140,70);g.beginPath();g.arc(cx+70,cy,30,0,6.3);g.fill();g.fillStyle=col[1];g.lineWidth=12;g.strokeStyle=col[1];g.beginPath();g.arc(cx+70,cy-40,30,Math.PI*.9,Math.PI*2.1);g.stroke();for(const x of[-55,-25,30,55])g.fillRect(cx+x,cy+50,12,40)}
+  else if(k===3){/* caméléon */g.beginPath();g.ellipse(cx,cy,80,38,0,0,6.3);g.fill();g.strokeStyle=col[0];g.lineWidth=14;g.beginPath();g.arc(cx-90,cy+10,26,0,Math.PI*1.6);g.stroke();g.fillStyle=col[1];g.beginPath();g.arc(cx+52,cy-10,10,0,6.3);g.fill()}
+  else if(k===4){/* caravelle */g.beginPath();g.moveTo(cx-90,cy+30);g.lineTo(cx+90,cy+30);g.lineTo(cx+60,cy+70);g.lineTo(cx-60,cy+70);g.fill();g.fillStyle=col[1];g.fillRect(cx-4,cy-90,8,120);g.beginPath();g.moveTo(cx+6,cy-80);g.lineTo(cx+70,cy-20);g.lineTo(cx+6,cy+20);g.fill();g.beginPath();g.moveTo(cx-6,cy-60);g.lineTo(cx-60,cy+10);g.lineTo(cx-6,cy+20);g.fill()}
+  else{/* ananas */g.beginPath();g.ellipse(cx,cy+20,50,70,0,0,6.3);g.fill();g.strokeStyle="#141210";g.lineWidth=4;for(let d=-120;d<120;d+=24){g.beginPath();g.moveTo(cx+d-60,cy-50);g.lineTo(cx+d+60,cy+90);g.stroke();g.beginPath();g.moveTo(cx+d+60,cy-50);g.lineTo(cx+d-60,cy+90);g.stroke()}g.fillStyle=col[1];for(const a of[-.5,0,.5]){g.beginPath();g.moveTo(cx,cy-46);g.lineTo(cx+Math.sin(a)*60-10,cy-110);g.lineTo(cx+Math.sin(a)*60+10,cy-110);g.fill()}}
+  g.fillStyle="#E9B820";g.font="bold 26px Georgia,serif";g.textAlign="center";const kk=I26_KINGS[AP[0]];g.fillText(kk[0].toUpperCase(),cx,h-56)})}
+// bas-relief de terre cuite : figures en relief (ombre en bas à droite, lumière en haut à gauche), alvéole peinte
+function i26Relief(i){return i26T("rl"+i,256,256,(g,w,h)=>{const bg="#B0643A";g.fillStyle="#8E4A28";g.fillRect(0,0,w,h);g.fillStyle=bg;g.fillRect(16,16,w-32,h-32);
+  const pal=["#E9B820","#2E8B57","#1F4F9A","#C8302B","#F3EBDD","#141210"];const sh=(f)=>{g.save();g.translate(4,4);g.fillStyle="rgba(40,15,5,.55)";f();g.restore();g.save();g.translate(-2,-2);g.fillStyle="rgba(255,220,180,.45)";f();g.restore()};
+  const fig=(c)=>{const d=()=>{const k=i%4;if(k===0){g.beginPath();g.arc(128,92,22,0,6.3);g.fill();g.fillRect(110,112,36,70);g.fillRect(92,120,18,50);g.fillRect(146,120,18,50);g.fillRect(112,182,12,44);g.fillRect(132,182,12,44);g.fillRect(168,96,6,110)}
+    else if(k===1){g.beginPath();g.ellipse(128,140,70,34,0,0,6.3);g.fill();g.beginPath();g.arc(190,118,20,0,6.3);g.fill();for(const x of[80,105,150,170])g.fillRect(x,165,10,40)}
+    else if(k===2){g.beginPath();g.moveTo(50,150);g.quadraticCurveTo(128,80,210,140);g.lineTo(190,160);g.quadraticCurveTo(128,175,50,150);g.fill();g.beginPath();g.moveTo(120,110);g.lineTo(135,60);g.lineTo(150,112);g.fill()}
+    else{g.beginPath();g.arc(128,128,58,0,6.3);g.fill()}};sh(d);g.fillStyle=c;d()};fig(pal[i%6]);
+  for(let k=0;k<1800;k++){g.fillStyle=`rgba(${60+Math.random()*60|0},30,15,${Math.random()*.12})`;g.fillRect(Math.random()*w,Math.random()*h,2,2)}})}
+function i26Frieze(){return i26T("frz",2048,128,(g,w,h)=>{g.fillStyle="#2A1A10";g.fillRect(0,0,w,h);g.fillStyle="#E1B23A";g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);g.strokeStyle="#E1B23A";g.lineWidth=2;g.beginPath();g.moveTo(40,74);g.lineTo(w-40,74);g.stroke();
+  const n=I26_KINGS.length;I26_KINGS.forEach(([nm,dt,sym],k)=>{const x=110+k*(w-170)/(n-1);g.fillStyle="#E1B23A";g.beginPath();g.arc(x,74,7,0,6.3);g.fill();g.fillStyle="#F3EBDD";g.textAlign="center";g.font="bold 26px Georgia,serif";g.fillText(nm,x,56);g.font="italic 19px Georgia,serif";g.fillStyle="#E1B23A";g.fillText(dt,x,98);g.font="17px Georgia,serif";g.fillStyle="#CFC2AE";g.fillText(sym,x,118)});
+  g.save();g.translate(30,h/2);g.rotate(-Math.PI/2);g.font="bold 15px Georgia,serif";g.fillStyle="#E1B23A";g.textAlign="center";g.fillText("LES ROIS",0,0);g.restore()})}
+function i26Label(t,sub){return i26T("lb"+t,512,256,(g,w,h)=>{g.fillStyle="#F3EBDD";g.fillRect(0,0,w,h);g.fillStyle="#7A3E1D";g.fillRect(0,0,12,h);g.fillStyle="#2A1C12";g.font="bold 40px Georgia,serif";g.fillText(t,34,72);g.font="26px Georgia,serif";g.fillStyle="#5A4636";
+  const words=(sub||"").split(" ");let line="",y=122;for(const wd of words){const tt=line+wd+" ";if(g.measureText(tt).width>w-60){g.fillText(line,34,y);line=wd+" ";y+=34}else line=tt}g.fillText(line,34,y)})}
+function i26Rug(){return i26T("rug",512,128,(g,w,h)=>{g.fillStyle="#7A1F2B";g.fillRect(0,0,w,h);g.fillStyle="#E1B23A";g.fillRect(0,10,w,6);g.fillRect(0,h-16,w,6);for(let x=0;x<w;x+=32){g.fillStyle=(x/32)%2?"#141210":"#E1B23A";g.beginPath();g.moveTo(x,64);g.lineTo(x+16,44);g.lineTo(x+32,64);g.lineTo(x+16,84);g.fill()}},true)}
+function i26Map(){return i26T("map",1024,768,(g,w,h)=>{g.fillStyle="#EFE3C8";g.fillRect(0,0,w,h);g.fillStyle="#B9CFD8";g.fillRect(0,h-120,w,120);g.fillStyle="#D9C29A";g.beginPath();g.moveTo(330,60);g.lineTo(640,80);g.lineTo(700,300);g.lineTo(660,520);g.lineTo(560,h-120);g.lineTo(380,h-120);g.lineTo(300,520);g.lineTo(280,280);g.closePath();g.fill();g.strokeStyle="#7A3E1D";g.lineWidth=4;g.stroke();
+  const pt=(x,y,t)=>{g.fillStyle="#7A1F2B";g.beginPath();g.arc(x,y,9,0,6.3);g.fill();g.fillStyle="#2A1C12";g.font="bold 26px Georgia,serif";g.fillText(t,x+14,y+8)};pt(470,330,"Abomey");pt(405,h-150,"Ouidah");pt(585,h-190,"Porto-Novo");pt(495,h-140,"Cotonou");
+  g.fillStyle="#2A1C12";g.font="bold 40px Georgia,serif";g.fillText("D'Abomey à la côte",40,56);g.font="italic 26px Georgia,serif";g.fillText("Les lieux du Danxomè sur la carte du Bénin actuel",44,92);g.fillStyle="#3A6E8E";g.font="italic 30px Georgia,serif";g.fillText("Golfe de Guinée",380,h-50)})}
+/* ---------- objets de la galerie ---------- */
+function i26Asen(L,x,y,z){fbuGeo(L,"met",new THREE.CylinderGeometry(.012,.016,1.15,6),x,y+.58,z,"#4A4A48");fbuGeo(L,"met",new THREE.CylinderGeometry(.26,.24,.02,24),x,y+1.15,z,"#5C5A55");
+  for(let k=0;k<10;k++){const a=k/10*6.28;fbuGeo(L,"met",new THREE.ConeGeometry(.025,.07,6),x+Math.cos(a)*.24,y+1.08,z+Math.sin(a)*.24,"#5C5A55")}
+  for(let k=0;k<3;k++){const a=k*2.1;const fx=x+Math.cos(a)*.1,fz=z+Math.sin(a)*.1;fbuGeo(L,"met",new THREE.CylinderGeometry(.02,.03,.16,8),fx,y+1.24,fz,"#3E3C38");fbuGeo(L,"met",new THREE.SphereGeometry(.03,8,6),fx,y+1.35,fz,"#3E3C38")}
+  fbuGeo(L,"met",new THREE.ConeGeometry(.09,.12,10),x,y+1.24,z,"#6A665E")}
+function i26Gou(L,x,y,z,ry){const M="#3A3633";fbuGeo(L,"met",new THREE.CylinderGeometry(.11,.13,.75,10),x,y+.5,z,M);fbuGeo(L,"met",new THREE.CylinderGeometry(.16,.12,.55,10),x,y+1.15,z,M);fbuGeo(L,"met",new THREE.SphereGeometry(.12,12,10),x,y+1.55,z,M);
+  for(let k=0;k<9;k++){const a=k/9*6.28;fbuGeo(L,"met",new THREE.BoxGeometry(.03,.16,.06),x+Math.cos(a)*.11,y+1.72,z+Math.sin(a)*.11,M,-a)}
+  const c=Math.cos(ry),s=Math.sin(ry);fbuGeo(L,"met",new THREE.BoxGeometry(.04,.62,.05),x+c*.22,y+1.25,z-s*.22,"#2E2B28",ry,0,.25);fbuGeo(L,"met",new THREE.BoxGeometry(.12,.04,.04),x+c*.2,y+.98,z-s*.2,"#2E2B28",ry)}
+function i26Throne(L,x,y,z,ry){const W="#4A2A16",c=Math.cos(ry),s=Math.sin(ry);fbuGeo(L,"col",new THREE.CylinderGeometry(.34,.38,.06,18),x,y+.03,z,W);for(let k=0;k<4;k++){const a=k/4*6.28+.78;fbuGeo(L,"col",new THREE.CylinderGeometry(.05,.07,.42,8),x+Math.cos(a)*.22,y+.27,z+Math.sin(a)*.22,W)}
+  fbuGeo(L,"col",new THREE.CylinderGeometry(.36,.33,.07,18),x,y+.5,z,"#5A3418");fbuGeo(L,"col",new THREE.BoxGeometry(.62,.75,.07),x-s*.3,y+.9,z-c*.3,W,ry);fbuGeo(L,"met",new THREE.BoxGeometry(.5,.05,.08),x-s*.3,y+1.28,z-c*.3,"#C9A227",ry)}
+function i26Rope(L,x0,z0,x1,z1,y){const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/1.6));for(let k=0;k<=n;k++){const x=x0+(x1-x0)*k/n,z=z0+(z1-z0)*k/n;fbuGeo(L,"met",new THREE.CylinderGeometry(.025,.03,.92,8),x,y+.46,z,"#C9A227");fbuGeo(L,"met",new THREE.CylinderGeometry(.14,.16,.03,14),x,y+.015,z,"#C9A227");fbuGeo(L,"met",new THREE.SphereGeometry(.04,8,6),x,y+.95,z,"#C9A227")}
+  for(let k=0;k<n;k++){const xa=x0+(x1-x0)*k/n,za=z0+(z1-z0)*k/n,xb=x0+(x1-x0)*(k+1)/n,zb=z0+(z1-z0)*(k+1)/n;const cu=new THREE.QuadraticBezierCurve3(new THREE.Vector3(xa,y+.9,za),new THREE.Vector3((xa+xb)/2,y+.72,(za+zb)/2),new THREE.Vector3(xb,y+.9,zb));const g2=new THREE.TubeGeometry(cu,10,.016,6,false);L.col.push({g:g2,m:new THREE.Matrix4(),c:new THREE.Color("#8E1B22")})}}
+function i26Case(L,b,lvl,a,bb,y,kind){fbuBox2(L,"col",b,a-.55,a+.55,bb-.38,bb+.38,y,y+.92,"#2A1A10");fbuBox2(L,"met",b,a-.56,a+.56,bb-.39,bb+.39,y+.9,y+.93,"#C9A227");fbuBox2(L,"glass",b,a-.54,a+.54,bb-.36,bb+.36,y+.93,y+1.55,null);fbuBox2(L,"ceil",b,a-.5,a+.5,bb-.32,bb+.32,y+1.53,y+1.55,"#FFF6E0");fbuObst(b,lvl,a-.55,a+.55,bb-.38,bb+.38);
+  const[x,z]=b.W(a,bb),Y=y+.93;fbuBox2(L,"col",b,a-.5,a+.5,bb-.32,bb+.32,Y,Y+.02,"#E8DCC4");
+  if(kind===0){for(const d of[-.25,0,.25]){fbuGeo(L,"col",new THREE.CylinderGeometry(.012,.018,.5,8),x+d,Y+.26,z,"#5A3418",0,0,.15);fbuGeo(L,"col",new THREE.TorusGeometry(.05,.016,6,12,Math.PI*1.2),x+d+.05,Y+.48,z,"#5A3418",0,0,.4)}}
+  else if(kind===1){for(const d of[-.22,.18]){fbuGeo(L,"col",new THREE.SphereGeometry(.13,16,12),x+d,Y+.12,z,"#C49A5A",0,0,0);fbuGeo(L,"col",new THREE.TorusGeometry(.13,.006,4,20),x+d,Y+.14,z,"#6B3E1E",0,Math.PI/2)}}
+  else if(kind===2){for(const d of[-.2,.2]){fbuGeo(L,"met",new THREE.BoxGeometry(.7,.012,.05),x,Y+.08+(d>0?.08:0),z+d*.5,"#9EA3A8",0,0,.03);fbuGeo(L,"col",new THREE.BoxGeometry(.14,.03,.06),x-.38,Y+.08+(d>0?.08:0),z+d*.5,"#3A2516")}}
+  else{/* maquette de la Porte du Non-Retour */fbuGeo(L,"col",new THREE.BoxGeometry(.06,.34,.05),x-.18,Y+.17,z,"#D49A62");fbuGeo(L,"col",new THREE.BoxGeometry(.06,.34,.05),x+.18,Y+.17,z,"#D49A62");fbuGeo(L,"col",new THREE.BoxGeometry(.5,.12,.06),x,Y+.4,z,"#B9774A");fbuGeo(L,"col",new THREE.BoxGeometry(.9,.01,.55),x,Y+.005,z,"#E3C58E")}}
+/* ---------- la galerie du Danxomè ---------- */
+fbuMuseum=function(L,b,lvl,a0,a1,b0,b1,y){const bm=(b0+b1)/2,am=(a0+a1)/2,ax=b.axis==="z",ryA=ax?[Math.PI/2,-Math.PI/2]:[0,Math.PI],W2=(a,bb)=>b.W(a,bb);
+  // tapis central (parcours de visite) et plinthes sombres
+  for(const sg of[-1,1]){const[x,z]=W2((a0+a1)/2-.5,bm+sg*2.3);const g=new THREE.PlaneGeometry((a1-a0)-8,1.0);g.rotateX(-Math.PI/2);if(ax)g.rotateY(Math.PI/2);const T=i26Rug();T.repeat.set(Math.round(((a1-a0)-8)/3),1);if(!L.tex.has(T))L.tex.set(T,[]);L.tex.get(T).push({g,m:new THREE.Matrix4().makeTranslation(x,y+.012,z),c:null})}
+  fbuBox2(L,"col",b,a0,a1,b0,b0+.03,y,y+.14,"#2A1A10");fbuBox2(L,"col",b,a0,a1,b1-.03,b1,y,y+.14,"#2A1A10");
+  // panneaux d'histoire le long des deux grands murs, chacun avec sa lampe de tableau, et la frise des rois au-dessus
+  let i=0;for(let a=a0+1.8;a<a1-1.4&&i<FBU_HIST.length;a+=3.4){for(const[s,bb,ry]of[[0,b0+.06,ryA[0]],[1,b1-.06,ryA[1]]]){if(i>=FBU_HIST.length)break;const[x,z]=W2(a,bb);fbuBox2(L,"col",b,a-1.3,a+1.3,s?b1-.05:b0,s?b1:b0+.05,y+.72,y+2.58,"#3A2112");
+      const off=s?-.012:.012;fbuTexQuad(L,fbuPanelTex(i),x+(ax?off:0),y+1.65,z+(ax?0:off),2.4,1.69,ry);
+      const[lx,lz]=W2(a,s?bb-.28:bb+.28);fbuGeo(L,"met",new THREE.BoxGeometry(.6,.05,.08),lx,y+2.72,lz,"#C9A227",ax?Math.PI/2:0);fbuGeo(L,"ceil",new THREE.BoxGeometry(.54,.015,.05),lx,y+2.69,lz,"#FFF1C8",ax?Math.PI/2:0);i++}}
+  {const len=Math.min(9,(a1-a0)-2);for(const[s,bb,ry]of[[0,b0+.07,ryA[0]],[1,b1-.07,ryA[1]]]){const[x,z]=W2(am,bb);fbuBox2(L,"col",b,am-len/2-.05,am+len/2+.05,s?b1-.06:b0,s?b1:b0+.06,y+2.8,y+3.42,"#E1B23A");fbuTexQuad(L,i26Frieze(),x+(ax?(s?-.015:.015):0),y+3.11,z+(ax?0:(s?-.015:.015)),len,len/16,ry)}}
+  // grandes tentures appliquées accrochées aux murs, entre les panneaux (l'entrée reste dégagée), chacune avec sa lampe de tableau
+  {let k=11;const ent=b.entry,eA=ent&&(ent.side==="bL"||ent.side==="bR")?ent.at:null,eS=ent&&ent.side==="bL"?0:1;for(let a=a0+1.8+3.4*Math.ceil(FBU_HIST.length/2);a<a1-1.6;a+=2.6){for(const[s,bb,ry]of[[0,b0+.06,ryA[0]],[1,b1-.06,ryA[1]]]){if(eA!=null&&s===eS&&Math.abs(a-eA)<ent.w/2+1.0)continue;const[x,z]=W2(a,bb),off=s?-.014:.014;
+      fbuBox2(L,"col",b,a-.72,a+.72,s?b1-.05:b0,s?b1:b0+.05,y+2.68,y+2.74,"#4A2A16");fbuBox2(L,"met",b,a-.74,a+.74,s?b1-.09:b0+.04,s?b1-.04:b0+.09,y+2.7,y+2.74,"#C9A227");
+      fbuTexQuad(L,i26Applique(k++),x+(ax?off:0),y+1.8,z+(ax?0:off),1.36,1.8,ry);const[lx,lz]=W2(a,s?bb-.3:bb+.3);fbuGeo(L,"met",new THREE.BoxGeometry(.5,.05,.08),lx,y+2.92,lz,"#C9A227",ax?Math.PI/2:0);fbuGeo(L,"ceil",new THREE.BoxGeometry(.44,.015,.05),lx,y+2.89,lz,"#FFF1C8",ax?Math.PI/2:0)}}}
+  // cloison centrale basse portant les bas-reliefs d'Abomey (des deux côtés), cartel au bout
+  const pa0=a0+5.2,pa1=a1-6.2;fbuBox2(L,"col",b,pa0,pa1,bm-.2,bm+.2,y,y+2.1,"#8E4A28");fbuBox2(L,"col",b,pa0-.05,pa1+.05,bm-.24,bm+.24,y+2.1,y+2.2,"#5A2E18");fbuObst(b,lvl,pa0,pa1,bm-.2,bm+.2);
+  let r=0;for(let a=pa0+.75;a<pa1-.5;a+=1.25){for(const s of[-1,1]){const[x,z]=W2(a,bm+s*.205);fbuTexQuad(L,i26Relief(r++),x,y+1.35,z,.95,.95,ax?(s>0?Math.PI/2:-Math.PI/2):(s>0?0:Math.PI))}}
+  // tentures appliquées suspendues au-dessus de l'allée
+  {let k=0;for(let a=a0+3.4;a<a1-2.5;a+=3.1){for(const s of[-1,1]){const bb=bm+s*2.35,[x,z]=W2(a,bb);fbuTexQuad(L,i26Applique(k),x,y+2.78,z,.95,1.42,ax?Math.PI/2:0);fbuTexQuad(L,i26Applique(k+1),x+(ax?-.002:0),y+2.78,z+(ax?0:-.002),.95,1.42,ax?-Math.PI/2:Math.PI);fbuGeo(L,"met",new THREE.CylinderGeometry(.008,.008,1.1,5),x,y+3.52,z,"#C9A227",0,ax?0:Math.PI/2,ax?Math.PI/2:0);fbuGeo(L,"met",new THREE.CylinderGeometry(.004,.004,.1,4),x,y+3.53,z,"#9A9A9A");k+=2}}}
+  // les pièces maîtresses, sur socles : asen, statue de Gou, trône royal ; vitrines éclairées ; cordons de visite
+  const pieces=[["asen",a0+2.6,bm-3.6],["gou",a1-3.6,bm],["throne",a0+2.6,bm+3.6]];for(const[k,a,bb]of pieces){const[x,z]=W2(a,bb);fbuBox2(L,"col",b,a-.55,a+.55,bb-.55,bb+.55,y,y+.42,"#E8DCC4");fbuBox2(L,"met",b,a-.57,a+.57,bb-.57,bb+.57,y+.4,y+.43,"#C9A227");fbuObst(b,lvl,a-.55,a+.55,bb-.55,bb+.55);
+    const yy=y+.43;if(k==="asen"){i26Asen(L,x-.15,yy,z-.1);i26Asen(L,x+.2,yy,z+.15)}else if(k==="gou")i26Gou(L,x,yy,z,ax?0:Math.PI/2);else i26Throne(L,x,yy,z,ax?Math.PI/2:0);
+    const[cx,cz]=W2(a+.8,bb);fbuTexQuad(L,i26Label(k==="asen"?"Asen":k==="gou"?"Gou, dieu du fer":"Trône royal",k==="asen"?"Autels portatifs de fer forgé, dédiés aux ancêtres. Fon, XIXᵉ siècle.":k==="gou"?"D'après la statue d'Akati Ekplékendo (vers 1858), chef-d'œuvre du fer.":"Siège de bois sculpté réservé au roi lors des audiences."),cx,y+.95,cz,.5,.25,ax?0:Math.PI/2)}
+  {let k=0;for(let a=pa0+.6;a<pa1;a+=(pa1-pa0-1.2)/3){for(const s of[-1,1]){i26Case(L,b,lvl,a,bm+s*3.4,y,k%4);k++}}}
+  for(const s of[-1,1]){const[x0,z0]=W2(pa0-.18,bm+s*1.6),[x1,z1]=W2(pa1+.6,bm+s*1.6);i26Rope(L,x0,z0,x1,z1,y);fbuObst(b,lvl,pa0-.18,pa1+.6,bm+s*1.6-.05,bm+s*1.6+.05)}
+  // bancs de musée (cuir et bois), carte du royaume, accueil et plan de visite, plantes
+  for(const a of[a0+6.0,a1-7.0]){for(const s of[-1,1]){const bb=bm+s*5.4;fbuBox2(L,"col",b,a-.8,a+.8,bb-.22,bb+.22,y+.38,y+.46,"#3A2516");fbuBox2(L,"col",b,a-.78,a+.78,bb-.2,bb+.2,y+.46,y+.5,"#6B2A1C");for(const d of[-.65,.65])fbuBox2(L,"met",b,a+d-.03,a+d+.03,bb-.18,bb+.18,y,y+.38,"#2E3236");fbuObst(b,lvl,a-.8,a+.8,bb-.22,bb+.22)}}
+  // cimaise en T au bout de la cloison : carte du royaume côté entrée, titre de la galerie au revers
+  {const ta=pa0-.32;fbuBox2(L,"col",b,ta,ta+.14,bm-1.55,bm+1.55,y,y+2.75,"#3A2112");fbuBox2(L,"met",b,ta-.01,ta+.15,bm-1.57,bm+1.57,y+2.75,y+2.79,"#C9A227");fbuObst(b,lvl,ta,ta+.14,bm-1.55,bm+1.55);
+    const[x,z]=W2(ta-.012,bm);fbuTexQuad(L,i26Map(),x+(ax?0:0),y+1.5,z,2.9,2.18,ax?Math.PI:-Math.PI/2);
+    const[x2,z2]=W2(ta+.152,bm);fbuTexQuad(L,i26Label("Les bas-reliefs d'Abomey","Modelés en terre puis peints, ils ornaient les murs des palais. Chaque roi y faisait représenter ses symboles, ses victoires et ses alliances."),x2,y+1.6,z2,1.6,.8,ax?0:Math.PI/2)}
+  {const a=a0+1.0,bb=b1-2.2;fbuBox2(L,"col",b,a-.4,a+.4,bb-1.0,bb+1.0,y,y+1.0,"#2A1A10");fbuBox2(L,"met",b,a-.42,a+.42,bb-1.02,bb+1.02,y+1.0,y+1.04,"#C9A227");fbuObst(b,lvl,a-.4,a+.4,bb-1.0,bb+1.0);const[x,z]=W2(a+.41,bb);fbuTexQuad(L,i26Label("Galerie du Danxomè","Entrée libre · Visite : suivez le tapis rouge, des premiers rois à Béhanzin."),x+(ax?0:.01),y+.62,z+(ax?.01:0),.9,.45,ax?0:Math.PI/2)}
+  for(const[a,bb]of[[a0+.5,b0+.5],[a1-.5,b0+.5],[a0+.5,b1-.5],[a1-.5,b1-.5]])fbuPlant(L,b,lvl,a,bb,y);
+  // rails d'éclairage au plafond
+  for(const s of[-1,1]){const bb=bm+s*3.2;fbuBox2(L,"met",b,a0+1,a1-1,bb-.03,bb+.03,y+3.45,y+3.5,"#1E1E1E");for(let a=a0+2;a<a1-1.5;a+=1.7){const[x,z]=W2(a,bb);fbuGeo(L,"met",new THREE.CylinderGeometry(.045,.035,.16,10),x,y+3.34,z,"#1E1E1E",0,s*.5,0);fbuGeo(L,"ceil",new THREE.CircleGeometry(.033,10),x,y+3.26,z,"#FFF4D6",0,Math.PI/2+s*.5,0)}}}
+/* ===================== bibliothèque ===================== */
+const I26_COTES=[["000","Généralités"],["100","Philosophie"],["200","Religions"],["300","Sciences sociales"],["340","Droit"],["400","Langues"],["500","Sciences"],["510","Mathématiques"],["530","Physique"],["540","Chimie"],["570","Biologie"],["600","Techniques"],["610","Médecine"],["620","Ingénierie"],["700","Arts"],["800","Littérature"],["840","Littérature française"],["896","Littératures africaines"],["900","Histoire"],["966","Histoire de l'Afrique"]];
+function i26Cote(k){return i26T("ct"+k,256,128,(g,w,h)=>{const[n,t]=I26_COTES[k%I26_COTES.length];g.fillStyle="#1F3A5C";g.fillRect(0,0,w,h);g.fillStyle="#E1B23A";g.fillRect(0,h-8,w,8);g.fillStyle="#FFFFFF";g.textAlign="center";g.font="bold 44px Helvetica,Arial,sans-serif";g.fillText(n,w/2,52);g.font="22px Helvetica,Arial,sans-serif";g.fillText(t,w/2,96)})}
+const I26_FONDS=[["Série A","Colonie du Dahomey 1894–1920"],["Série B","Administration 1920–1945"],["Série C","Territoire 1946–1958"],["Série D","République 1960–1972"],["Série E","Presse et journaux"],["Série F","Cartes et plans"],["Série G","Thèses et mémoires"],["Série H","Fonds privés"]];
+function i26Fonds(k){return i26T("fd"+k,256,128,(g,w,h)=>{const[n,t]=I26_FONDS[k%I26_FONDS.length];g.fillStyle="#2E3236";g.fillRect(0,0,w,h);g.fillStyle="#C9A227";g.fillRect(0,h-8,w,8);g.fillStyle="#FFFFFF";g.textAlign="center";g.font="bold 40px Helvetica,Arial,sans-serif";g.fillText(n,w/2,50);g.font="19px Helvetica,Arial,sans-serif";g.fillText(t,w/2,94)})}
+function i26Hang(t,sub){return i26T("hg"+t,1024,192,(g,w,h)=>{g.fillStyle="#1F3A5C";g.fillRect(0,0,w,h);g.fillStyle="#E1B23A";g.fillRect(0,h-10,w,10);g.fillStyle="#FFFFFF";g.textAlign="center";g.font="bold 64px Helvetica,Arial,sans-serif";g.fillText(t,w/2,sub?84:112);if(sub){g.font="34px Helvetica,Arial,sans-serif";g.fillStyle="#CFE0F2";g.fillText(sub,w/2,140)}})}
+function i26Arch(){return i26T("arch",512,512,(g,w,h)=>{g.fillStyle="#6E6A64";g.fillRect(0,0,w,h);for(let r=0;r<5;r++){const y0=r*h/5+6,hh=h/5-14;let x=4;while(x<w-4){const bw=34+Math.random()*12;g.fillStyle=["#C8AE84","#BFA27A","#D3BC94","#B89A70"][Math.random()*4|0];g.fillRect(x,y0+(Math.random()*6|0),bw-3,hh-(Math.random()*6|0));g.fillStyle="#F4EEE2";g.fillRect(x+6,y0+16,bw-15,18);g.fillStyle="#3A2A1A";g.fillRect(x+9,y0+22,bw-21,3);g.fillRect(x+9,y0+28,(bw-21)*.6,2);g.beginPath();g.arc(x+bw/2-1.5,y0+hh-16,4,0,6.3);g.fill();x+=bw}}})}
+function i26Book(){return i26T("bk",256,128,(g,w,h)=>{g.fillStyle="#F7F2E6";g.fillRect(0,0,w,h);g.fillStyle="#9C9384";g.fillRect(w/2-1,0,2,h);for(let s=0;s<2;s++)for(let l=0;l<11;l++){g.fillStyle="rgba(60,55,50,.45)";g.fillRect(s*w/2+14,12+l*10,w/2-28-(l===10?50:Math.random()*14),3)}})}
+// rayonnage double face fini : plinthe, montants d'extrémité, tablettes, corniche, plaque de cote côté allée
+function i26Range(L,b,lvl,a,bA,bB,y,h,k,aisleAtB0,arch){const d=.27;if(arch){fbuBox2(L,"met",b,a-d,a+d,bA,bB,y,y+h,"#8C9196");const T=i26Arch(),[x0,z0]=b.W(a-d-.012,(bA+bB)/2),[x1,z1]=b.W(a+d+.012,(bA+bB)/2),ax=b.axis==="z";fbuTexQuad(L,T,x0,y+h/2+.04,z0,bB-bA-.1,h-.22,ax?Math.PI:-Math.PI/2);fbuTexQuad(L,T,x1,y+h/2+.04,z1,bB-bA-.1,h-.22,ax?0:Math.PI/2);fbuObst(b,lvl,a-d,a+d,bA,bB)}
+  else fbuShelf(L,b,lvl,a-d,a+d,bA,bB,y,h);
+  const wd=arch?"#4A5056":"#4A2E1A";fbuBox2(L,arch?"met":"col",b,a-d-.03,a+d+.03,bA-.05,bA,y,y+h+.04,wd);fbuBox2(L,arch?"met":"col",b,a-d-.03,a+d+.03,bB,bB+.05,y,y+h+.04,wd);
+  fbuBox2(L,"col",b,a-d-.04,a+d+.04,bA-.06,bB+.06,y+h+.04,y+h+.1,wd);fbuBox2(L,"col",b,a-d-.01,a+d+.01,bA,bB,y,y+.1,"#2A1A10");
+  for(let t=1;t<5;t++){const yy=y+.1+t*(h-.15)/5-.035;fbuBox2(L,arch?"met":"col",b,a-d-.025,a-d,bA,bB,yy,yy+.025,arch?"#9AA0A6":"#8A6646");fbuBox2(L,arch?"met":"col",b,a+d,a+d+.025,bA,bB,yy,yy+.025,arch?"#9AA0A6":"#8A6646")}
+  const bE=aisleAtB0?bA-.052:bB+.052,[x,z]=b.W(a,bE),ax=b.axis==="z";fbuTexQuad(L,arch?i26Fonds(k>>1):i26Cote(k),x,y+h-.25,z,.5,.25,ax?(aisleAtB0?-Math.PI/2:Math.PI/2):(aisleAtB0?Math.PI:0));
+  if(arch){/* rayonnage mobile : volant de manœuvre */const[wx,wz]=b.W(a,bE+(aisleAtB0?-.04:.04));fbuGeo(L,"met",new THREE.TorusGeometry(.17,.018,6,18),wx,y+1.05,wz,"#2E3236",ax?Math.PI/2:0);for(let s=0;s<3;s++)fbuGeo(L,"met",new THREE.BoxGeometry(.32,.02,.02),wx,y+1.05,wz,"#2E3236",ax?Math.PI/2:0,0,s*1.047);
+    fbuBox2(L,"met",b,a-d-.05,a+d+.05,bA,bB,y-.01,y+.02,"#6A7076")}}
+function i26Banker(L,x,y,z,ry){fbuGeo(L,"met",new THREE.CylinderGeometry(.07,.08,.02,14),x,y+.01,z,"#B08A3A");fbuGeo(L,"met",new THREE.CylinderGeometry(.008,.008,.3,6),x,y+.16,z,"#B08A3A");const g=new THREE.CylinderGeometry(.06,.06,.3,14,1,true,0,Math.PI);g.rotateZ(Math.PI/2);fbuGeo(L,"col",g,x,y+.33,z,"#1E6B45",ry);fbuGeo(L,"ceil",new THREE.BoxGeometry(.26,.01,.07),x,y+.31,z,"#FFF2C8",ry)}
+function i26ReadTable(L,b,lvl,a,bb,y,lenA,arch){fbuTable(L,b,lvl,a-lenA/2,a+lenA/2,bb-.55,bb+.55,y,.76,arch?"#D8D2C6":"#9A6A3E","#3A2A1A");fbuBox2(L,"col",b,a-lenA/2+.04,a+lenA/2-.04,bb-.04,bb+.04,y+.76,y+.82,"#6B4426");
+  const n=Math.max(2,Math.round(lenA/.85));for(let i=0;i<n;i++){const aa=a-lenA/2+(i+.5)*lenA/n;for(const s of[-1,1]){fbuChair(L,b,lvl,aa,bb+s*.82,y,s>0?-2:2,arch?"#4A5056":"#5A2E1C")}
+    if(i%2===0||n<=2){const[x,z]=b.W(aa,bb);i26Banker(L,x,y+.82,z,b.axis==="z"?Math.PI/2:0)}
+    if(((i*7+Math.round(bb*3))%3)===0){const s=(i%2?1:-1);const[x,z]=b.W(aa+.1,bb+s*.3);const g=new THREE.PlaneGeometry(.34,.22);g.rotateX(-Math.PI/2);if(arch){fbuGeo(L,"col",new THREE.BoxGeometry(.36,.06,.24),x,y+.79,z,"#7E8C99",b.axis==="z"?0:Math.PI/2)}
+      if(!L.tex.has(i26Book()))L.tex.set(i26Book(),[]);L.tex.get(i26Book()).push({g,m:new THREE.Matrix4().compose(new THREE.Vector3(x,y+.77+(arch?.07:0),z),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,(b.axis==="z"?Math.PI/2:0)+(i%3-1)*.2,0)),new THREE.Vector3(1,1,1)),c:null})}}}
+function i26Carrel(L,b,lvl,a,bWall,y,sg){// sg : +1 si le mur est en b0 (le lecteur regarde vers -b)
+  const b0=bWall,b1=bWall+sg*.68,lo=Math.min(b0,b1),hi=Math.max(b0,b1);fbuTable(L,b,lvl,a-.58,a+.58,lo,hi,y,.75,"#9A6A3E","#3A2A1A");for(const e of[-.6,.6])fbuBox2(L,"col",b,a+e-.02,a+e+.02,lo,hi,y+.75,y+1.35,"#3E5C76");
+  fbuBox2(L,"col",b,a-.58,a+.58,sg>0?lo:hi-.03,sg>0?lo+.03:hi,y+.75,y+1.35,"#3E5C76");fbuBox2(L,"col",b,a-.56,a+.56,sg>0?lo+.03:hi-.28,sg>0?lo+.28:hi-.03,y+1.12,y+1.14,"#8A6646");
+  const[x,z]=b.W(a+.35,bWall+sg*.18);i26Banker(L,x,y+.75,z,b.axis==="z"?0:Math.PI/2);fbuChair(L,b,lvl,a,bWall+sg*1.02,y,sg>0?-2:2,"#5A2E1C")}
+function i26Kiosk(L,b,lvl,a,bb,y,ry){const[x,z]=b.W(a,bb);fbuGeo(L,"met",new THREE.BoxGeometry(.5,1.0,.4),x,y+.5,z,"#D9DCDF",ry);fbuGeo(L,"met",new THREE.BoxGeometry(.56,.04,.48),x,y+1.02,z,"#2E3236",ry);fbuScreen(L,b,lvl,a,bb,y+.3,ry);fbuObst(b,lvl,a-.28,a+.28,bb-.28,bb+.28)}
+function i26Globe(L,b,lvl,a,bb,y){const[x,z]=b.W(a,bb);for(let k=0;k<3;k++){const an=k*2.09;fbuGeo(L,"col",new THREE.BoxGeometry(.04,.75,.04),x+Math.cos(an)*.16,y+.37,z+Math.sin(an)*.16,"#4A2E1A",-an,0,Math.cos(an)*.2)}
+  const T=i26T("globe",256,128,(g,w,h)=>{g.fillStyle="#3E7DAA";g.fillRect(0,0,w,h);g.fillStyle="#D9C08A";for(const[cx,cy,rx,ry]of[[130,62,18,30],[110,36,20,12],[60,40,22,18],[80,80,10,20],[200,42,34,16],[210,90,14,8]]){g.beginPath();g.ellipse(cx,cy,rx,ry,0,0,6.3);g.fill()}});
+  const g=new THREE.SphereGeometry(.24,24,16);if(!L.tex.has(T))L.tex.set(T,[]);L.tex.get(T).push({g,m:new THREE.Matrix4().compose(new THREE.Vector3(x,y+1.0,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(.41,0,0)),new THREE.Vector3(1,1,1)),c:null});
+  fbuGeo(L,"met",new THREE.TorusGeometry(.27,.012,6,28,Math.PI*1.4),x,y+1.0,z,"#B08A3A",0,0,.41);fbuObst(b,lvl,a-.25,a+.25,bb-.25,bb+.25)}
+function i26NewShelf(L,b,lvl,a,bb,y,face){// présentoir des nouveautés : gradins inclinés, couvertures de face
+  fbuBox2(L,"col",b,a-.5,a+.5,bb-.3,bb+.3,y,y+.3,"#4A2E1A");for(let t=0;t<3;t++){const yy=y+.35+t*.38;fbuBox2(L,"col",b,a-.48,a+.48,bb-.25+t*.08*face,bb+.25-t*.08*face,yy,yy+.03,"#8A6646");
+    for(let i=0;i<3;i++){const[x,z]=b.W(a-.3+i*.3,bb);const C=["#8E2B2B","#2B4C7E","#2F6B3F","#C9A227","#5A3D6B","#B5651D"][(i+t*2)%6];fbuGeo(L,"col",new THREE.BoxGeometry(.24,.32,.03),x,yy+.18,z,C,b.axis==="z"?(face>0?Math.PI/2:-Math.PI/2):(face>0?0:Math.PI),-.25)}}
+  fbuObst(b,lvl,a-.5,a+.5,bb-.3,bb+.3)}
+function i26Clock(L,b,a,bb,y,ry){const[x,z]=b.W(a,bb);fbuGeo(L,"col",new THREE.CylinderGeometry(.22,.22,.05,28),x,y,z,"#1E1E1E",ry,Math.PI/2);const T=i26T("clk",128,128,(g,w,h)=>{g.fillStyle="#F7F5F0";g.beginPath();g.arc(64,64,62,0,6.3);g.fill();g.fillStyle="#1E1E1E";for(let k=0;k<12;k++){const an=k/12*6.28;g.fillRect(64+Math.cos(an)*50-2,64+Math.sin(an)*50-2,4,4)}g.strokeStyle="#1E1E1E";g.lineWidth=4;g.beginPath();g.moveTo(64,64);g.lineTo(64,28);g.moveTo(64,64);g.lineTo(90,70);g.stroke()});
+  const g=new THREE.CircleGeometry(.2,28);const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,ry,0));const off=new THREE.Vector3(0,0,.03).applyQuaternion(q);if(!L.tex.has(T))L.tex.set(T,[]);L.tex.get(T).push({g,m:new THREE.Matrix4().compose(new THREE.Vector3(x+off.x,y,z+off.z),q,new THREE.Vector3(1,1,1)),c:null})}
+function i26Biblio(L,b,lvl,r,a0,a1,b0,b1,y){const ax=b.axis==="z",bm=b.cb,arch=/archives/i.test(r.name||""),sci=/Sciences/i.test(r.name||""),A=a1-a0,cw=b.cw+.45;
+  const fa=(d)=>ax?(d==="a+"?0:d==="a-"?Math.PI:d==="b+"?Math.PI/2:-Math.PI/2):(d==="a+"?Math.PI/2:d==="a-"?-Math.PI/2:d==="b+"?0:Math.PI);
+  const R=Math.min(11,A*.4),zA0=a0,zA1=a0+R,zS0=zA1+1.2,zS1=a1-2.6;   // zone de lecture, puis zone des rayonnages ; allée transversale libre devant le mur de l'escalier
+  // tapis d'allée centrale
+  {const[x,z]=b.W((a0+a1)/2,bm);const g=new THREE.PlaneGeometry(A-1.2,1.6);g.rotateX(-Math.PI/2);if(ax)g.rotateY(Math.PI/2);const T=i26T("rugB",512,128,(g2,w,h)=>{g2.fillStyle=arch?"#4E5560":"#24446A";g2.fillRect(0,0,w,h);g2.strokeStyle="#C9A227";g2.lineWidth=4;g2.strokeRect(8,8,w-16,h-16);g2.strokeStyle="rgba(255,255,255,.12)";for(let x=0;x<w;x+=16){g2.beginPath();g2.moveTo(x,14);g2.lineTo(x,h-14);g2.stroke()}},true);if(!L.tex.has(T))L.tex.set(T,[]);L.tex.get(T).push({g,m:new THREE.Matrix4().makeTranslation(x,y+.011,z),c:null})}
+  // tables de lecture (zone A), de part et d'autre de l'allée
+  for(const s of[-1,1]){for(let k=0;k<3;k++){const bb=bm+s*(cw+2.0+k*3.1);if(s>0?bb+1.3>b1-.3:bb-1.3<b0+.3)break;for(let a=zA0+2.9;a+1.4<zA1;a+=3.5)i26ReadTable(L,b,lvl,a,bb,y,2.6,arch)}}
+  // rayonnages (zone S), perpendiculaires à l'allée, numérotés selon la classification décimale
+  let ck=arch?0:sci?6:0;const step=arch?1.25:2.05,h=arch?2.3:2.25;
+  {let half=0;for(let a=zS0+.5;a<zS1-.2;a+=step){if(arch&&!half&&a>(zS0+zS1)/2){half=1;a+=1.0}for(const s of[-1,1]){const bA=s>0?bm+cw:b0+2.6,bB=s>0?b1-2.6:bm-cw,span=bB-bA;if(span<1.5)continue;const nseg=span>8?2:1,sl=(span-(nseg-1)*1.4)/nseg;for(let q=0;q<nseg;q++){const s0=bA+q*(sl+1.4);i26Range(L,b,lvl,a,s0,s0+sl,y,h,ck++,s>0?q===0:q===nseg-1,arch)}}}}
+  // carrels d'étude le long des deux grands murs, dans la zone des rayonnages
+  for(let a=zS0+.8;a<zS1-.6;a+=1.5){i26Carrel(L,b,lvl,a,b0+.02,y,1);i26Carrel(L,b,lvl,a,b1-.02,y,-1)}
+  // signalétique suspendue au-dessus de l'allée
+  const hang=(a,t,sub,d)=>{const[x,z]=b.W(a,bm);fbuTexQuad(L,i26Hang(t,sub),x,y+2.95,z,2.2,.41,fa(d));fbuTexQuad(L,i26Hang(t,sub),x,y+2.95,z,2.2,.41,fa(d==="a+"?"a-":"a+"));for(const e of[-1,1]){const[hx,hz]=b.W(a,bm+e*1.0);fbuGeo(L,"met",new THREE.CylinderGeometry(.004,.004,.45,4),hx,y+3.38,hz,"#9A9A9A")}};
+  hang((zA0+zA1)/2,arch?"CONSULTATION":"SALLE DE LECTURE",arch?"Documents anciens — gants obligatoires":sci?"Sciences et techniques":"Silence, s'il vous plaît","a-");hang((zS0+zS1)/2,arch?"FONDS D'ARCHIVES":"RAYONNAGES",arch?"Accès sur demande":sci?"500 à 699":"000 à 999","a-");
+  // postes du catalogue, présentoir des nouveautés, globe, horloge, plantes
+  for(const s of[-1,1])i26Kiosk(L,b,lvl,zA1+.55,bm+s*(cw+.55),y,fa(s>0?"b-":"b+"));
+  if(!arch){i26NewShelf(L,b,lvl,zA0+.75,bm-cw-1.0,y,1);i26Globe(L,b,lvl,zA0+.75,bm+cw+1.0,y)}
+  i26Clock(L,b,a1-.01,bm+cw+1.6,y+2.65,fa("a-"));
+  for(const[a,bb]of[[a1-.5,b0+.5],[a1-.5,b1-.5],[a0+.5,b0+.5],[a0+.5,b1-.5]])fbuPlant(L,b,lvl,a,bb,y);
+  // luminaires linéaires au-dessus des tables
+  for(const s of[-1,1])for(let k=0;k<3;k++){const bb=bm+s*(cw+2.0+k*3.1);if(s>0?bb+1.3>b1-.3:bb-1.3<b0+.3)break;fbuBox2(L,"met",b,zA0+1.2,zA1-.6,bb-.07,bb+.07,y+3.3,y+3.36,"#2E3236");fbuBox2(L,"ceil",b,zA0+1.22,zA1-.62,bb-.05,bb+.05,y+3.29,y+3.3,"#FFF6E0")}}
+function i26Doc(L,b,lvl,r,a0,a1,b0,b1,y){// petit centre de documentation (salle latérale) : étagères murales finies, table à lampes
+  const far=r.side==="L"?b0:b1,sg=r.side==="L"?1:-1,am=(a0+a1)/2;let k=17;
+  for(let a=a0+2.4;a+.9<a1-.2;a+=1.9){const bA=Math.min(far,far+sg*.55),bB=Math.max(far,far+sg*.55);fbuShelf(L,b,lvl,a-.85,a+.85,bA,bB,y,2.2);fbuBox2(L,"col",b,a-.88,a+.88,bA-.02,bB+.02,y+2.2,y+2.26,"#4A2E1A");fbuBox2(L,"col",b,a-.86,a+.86,bA,bB,y,y+.08,"#2A1A10");
+    const[x,z]=b.W(a,far+sg*.562);fbuTexQuad(L,i26Cote(k++),x,y+2.05,z,.4,.2,b.axis==="z"?(sg>0?Math.PI/2:-Math.PI/2):(sg>0?0:Math.PI))}
+  const bb=(b0+b1)/2+sg*.2;i26ReadTable(L,b,lvl,am+.4,bb,y,Math.min(2.6,a1-a0-2.6),false);fbuPlant(L,b,lvl,a0+.5,far+sg*.4,y)}
+function i26Accueil(L,b,lvl,r,a0,a1,b0,b1,y){// accueil et prêt de la bibliothèque : banque d'accueil, bornes de prêt, chariot de retours, casiers
+  const ax=b.axis==="z",cor=b1,am=(a0+a1)/2;const ca0=a0+2.6,ca1=a1-.5,cb=cor-4.2;
+  fbuBox2(L,"col",b,ca0,ca1,cb-.35,cb+.35,y,y+1.05,"#4A2E1A");fbuBox2(L,"col",b,ca0-.04,ca1+.04,cb-.4,cb+.42,y+1.05,y+1.1,"#C9A27A");fbuBox2(L,"col",b,ca0,ca1,cb+.33,cb+.36,y+.1,y+.98,"#6B4426");fbuBox2(L,"met",b,ca0,ca1,cb+.36,cb+.37,y+.5,y+.56,"#C9A227");
+  fbuBox2(L,"col",b,ca0,ca1,cb-.95,cb-.35,y+.72,y+.76,"#B98B5E");fbuObst(b,lvl,ca0,ca1,cb-.95,cb+.42);
+  for(const a of[ca0+.8,ca1-.9]){fbuScreen(L,b,lvl,a,cb-.6,y,ax?Math.PI/2:0);fbuChair(L,b,lvl,a,cb-1.35,y,2,"#1D1D1D")}
+  {const[x,z]=b.W((ca0+ca1)/2,cb+.375);fbuTexQuad(L,i26Hang("ACCUEIL · PRÊT","Retours, inscriptions, renseignements"),x+(ax?.002:0),y+.7,z+(ax?0:.002),2.0,.37,ax?Math.PI/2:0)}
+  {const[x,z]=b.W((ca0+ca1)/2,cb);fbuTexQuad(L,i26Hang("ACCUEIL · PRÊT",""),x,y+2.6,z,1.9,.36,ax?Math.PI/2:0);fbuTexQuad(L,i26Hang("ACCUEIL · PRÊT",""),x,y+2.6,z,1.9,.36,ax?-Math.PI/2:Math.PI)}
+  i26Kiosk(L,b,lvl,a1-.6,cor-1.4,y,ax?Math.PI:-Math.PI/2);
+  {const a=a0+.75,bb=cb-2.6;fbuBox2(L,"met",b,a-.3,a+.3,bb-.5,bb+.5,y+.12,y+.16,"#6A7076");fbuBox2(L,"met",b,a-.3,a+.3,bb-.5,bb+.5,y+.55,y+.58,"#6A7076");fbuBox2(L,"books",b,a-.28,a+.28,bb-.48,bb+.48,y+.58,y+.82,null,.5);fbuBox2(L,"books",b,a-.28,a+.28,bb-.48,bb+.48,y+.16,y+.4,null,.5);const[x,z]=b.W(a,bb);for(const e of[-.42,.42])for(const f of[-.24,.24]){const[wx,wz]=b.W(a+f,bb+e);fbuGeo(L,"met",new THREE.CylinderGeometry(.04,.04,.03,10),wx,y+.05,wz,"#1E1E1E",0,0,Math.PI/2)}fbuObst(b,lvl,a-.3,a+.3,bb-.5,bb+.5)}
+  // casiers le long du mur du fond
+  {const bw=b0;for(let i=0;i<5;i++){const a=a0+1.0+i*.62;if(a+.3>a1-.3)break;fbuBox2(L,"met",b,a-.3,a+.3,bw,bw+.5,y,y+1.9,i%2?"#3E5C76":"#365269");for(let j=0;j<3;j++){const yy=y+.15+j*.6;fbuBox2(L,"met",b,a-.27,a+.27,bw+.5,bw+.505,yy,yy+.55,"#4A6D8A");fbuBox2(L,"met",b,a+.16,a+.2,bw+.505,bw+.52,yy+.25,yy+.3,"#C9CDD2")}}fbuObst(b,lvl,a0+.7,Math.min(a1-.3,a0+1.0+4*.62+.3),bw,bw+.5)}
+  fbuPlant(L,b,lvl,a1-.5,b0+.5,y)}
+{const o=fbuFurnish;fbuFurnish=function(L,b,lvl,r){try{if(r.type==="biblio"||(r.type==="accueilB"&&b.id==="bib")){const[a0,a1,b0,b1]=fbuRoomRect(b,r),y=b.ly(lvl);
+      if(r.type==="accueilB")return i26Accueil(L,b,lvl,r,a0,a1,b0,b1,y);if(r.side==="F")return i26Biblio(L,b,lvl,r,a0,a1,b0,b1,y);return i26Doc(L,b,lvl,r,a0,a1,b0,b1,y)}}catch(e){console.error("m26ins",e)}return o(L,b,lvl,r)}}
+
+/* ===================== maj-26 : un vrai cours avant chaque quiz =====================
+   Chaque cours : une suite de leçons (titre, texte). Dans le texte : une ligne « • … » est un point de cours,
+   une ligne « » … » est un exemple encadré. Le cours couvre tout ce que le quiz peut demander. */
+const UNI_COURS={
+alg:[
+ ["Résoudre une équation du 1er degré","Une équation, c'est une balance : ce qu'on fait d'un côté, on le fait de l'autre.\n» 2x + 6 = 0 → on retire 6 des deux côtés : 2x = −6 → on divise par 2 : x = −3.\n• On vérifie toujours : 2 × (−3) + 6 = 0. ✔"],
+ ["Les puissances","aⁿ, c'est a multiplié n fois par lui-même.\n• Pour multiplier deux puissances de même base, on additionne les exposants : 2³ × 2² = 2⁵ = 32.\n• Attention aux signes : (−3)² = (−3) × (−3) = 9, car moins par moins donne plus. Mais −3² (sans parenthèses) = −(3²) = −9."],
+ ["Les identités remarquables","Trois formules à connaître par cœur :\n• (a + b)² = a² + 2ab + b²\n• (a − b)² = a² − 2ab + b²\n• a² − b² = (a − b)(a + b)\n» Factoriser x² − 9 : c'est x² − 3², donc (x − 3)(x + 3).\n» x² − 4x + 4 = (x − 2)²."],
+ ["Équations du second degré","x² = 16 a deux solutions : x = 4 et x = −4, car (−4)² = 16 aussi.\nPour ax² + bx + c = 0, on calcule le discriminant Δ = b² − 4ac :\n• Δ > 0 : deux solutions\n• Δ = 0 : une seule solution, dite « double »\n• Δ < 0 : aucune solution réelle\n» x² − 4x + 4 = 0 : Δ = 16 − 16 = 0, une seule solution, x = 2."],
+ ["Systèmes de deux équations","Quand on a deux inconnues, il faut deux équations.\n» x + y = 10 et x − y = 2. On additionne : 2x = 12, donc x = 6. Puis y = 10 − 6 = 4.\n• Méthode par combinaison (on additionne ou soustrait les équations) ou par substitution (on remplace une inconnue)."],
+ ["L'algèbre au quotidien","• Proportionnalité : 3 kg de tomates à Dantokpa pour 1 500 F, c'est 500 F le kilo ; 5 kg coûtent donc 2 500 F.\n• Fonction affine : un zémidjan qui prend 200 F de prise en charge et 50 F par km, c'est prix = 50 × km + 200. Pour 6 km : 200 + 300 = 500 F."]],
+ana:[
+ ["Qu'est-ce qu'une fonction ?","Une fonction associe à chaque nombre x un nombre f(x).\n» f(x) = 3x + 1 : pour calculer f(2), on remplace x par 2 → 3 × 2 + 1 = 7."],
+ ["La dérivée","La dérivée mesure la vitesse à laquelle une fonction change.\n• (xⁿ)' = n·xⁿ⁻¹ : la dérivée de x² est 2x.\n• Une constante en facteur reste : (5x³)' = 5 × 3x² = 15x².\n• Une constante seule ne varie pas : la dérivée de f(x) = 8 est 0."],
+ ["Dérivée et variations","Le signe de la dérivée donne le sens de variation :\n• f' > 0 sur un intervalle → f est croissante\n• f' < 0 → f est décroissante\n• f' = 0 en un point → possible maximum ou minimum"],
+ ["Les primitives","Chercher une primitive, c'est faire le chemin inverse de la dérivée : on cherche F telle que F' = f.\n» Une primitive de 2x est x², car (x²)' = 2x. On écrit x² + C : il y en a une infinité, à une constante près."],
+ ["Limites, exponentielle et logarithme","• Quand x tend vers +∞, 1/x tend vers 0 : 1/1000 = 0,001 ; 1/1 000 000 = 0,000001…\n• L'exponentielle est égale à sa propre dérivée : (eˣ)' = eˣ. C'est la fonction des croissances « en boule de neige ».\n• Le logarithme népérien ln est sa réciproque : ln(1) = 0, car e⁰ = 1."],
+ ["Application : la vitesse","Distance = vitesse × temps (le temps en heures si la vitesse est en km/h).\n» Un taxi-moto à 30 km/h pendant 20 minutes : 20 min = 1/3 h, donc 30 × 1/3 = 10 km."]],
+proba:[
+ ["Qu'est-ce qu'une probabilité ?","Quand toutes les issues sont également probables :\n• probabilité = nombre d'issues favorables ÷ nombre d'issues possibles\n• elle est toujours comprise entre 0 (impossible) et 1 (certain) : une probabilité de 1,5 n'existe pas.\n» Un dé équilibré : obtenir un 6, c'est 1 chance sur 6."],
+ ["Tirages et expériences répétées","» Une urne avec 3 boules rouges et 7 blanches : 3 favorables sur 10, la probabilité d'une rouge est 3/10 = 0,3.\n» Deux lancers de pièce : PP, PF, FP, FF. Une seule issue PP sur quatre : 1/2 × 1/2 = 1/4.\n• Pour des épreuves indépendantes, on multiplie les probabilités."],
+ ["Moyenne, médiane, mode","• Moyenne : la somme divisée par le nombre de valeurs. (10 + 12 + 14) ÷ 3 = 12.\n• Médiane : la valeur du milieu de la série rangée. Pour 3 ; 7 ; 9 ; 15 ; 20, c'est la 3e valeur, 9 (la moyenne vaut 10,8).\n• Mode : la valeur la plus fréquente. Dans 2 ; 3 ; 3 ; 5 ; 7, c'est 3."],
+ ["La moyenne pondérée","Chaque note compte selon son coefficient.\n» 8 (coef. 1), 12 (coef. 1), 16 (coef. 2) : (8 + 12 + 32) ÷ (1 + 1 + 2) = 52 ÷ 4 = 13."],
+ ["Les pourcentages","Pourcentage = partie ÷ total × 100.\n» 18 filles dans une classe de 40 : 18 ÷ 40 = 0,45, soit 45 %.\n» 30 étudiants sur 120 en droit : 30 ÷ 120 = 0,25, soit 25 %, un sur quatre."]],
+fin:[
+ ["Le franc CFA","Au Bénin, on paie en franc CFA, émis par la BCEAO (Banque centrale des États de l'Afrique de l'Ouest) pour les pays de l'UEMOA. La BEAC, elle, émet le franc CFA d'Afrique centrale.\n• La parité avec l'euro est fixe : 1 € = 655,957 F CFA. Elle ne change pas au jour le jour, contrairement au dollar."],
+ ["Pourcentages de la vie courante","• Remise : 10 % sur un pagne de 8 000 F, c'est 800 F de moins → 7 200 F (ou 8 000 × 0,9).\n• TVA : au Bénin, le taux normal est de 18 %. Un article à 10 000 F hors taxes coûte 10 000 + 1 800 = 11 800 F TTC.\n• Frais : un transfert mobile money de 50 000 F à 1 % coûte 500 F."],
+ ["Intérêts simples et composés","• Intérêts simples : calculés chaque année sur la somme de départ. 100 000 F à 5 % pendant 2 ans rapportent 5 000 × 2 = 10 000 F.\n• Intérêts composés : les intérêts produisent eux-mêmes des intérêts. 100 000 F à 10 % : 110 000 F après un an, puis 121 000 F après deux ans."],
+ ["Commerce et budget","• Taux de marge = marge ÷ prix d'achat. Acheté 20 000 F, revendu 25 000 F : 5 000 ÷ 20 000 = 25 %.\n• Part d'une dépense : un loyer de 45 000 F sur un salaire de 150 000 F, c'est 45 000 ÷ 150 000 = 30 % du salaire."],
+ ["La tontine","Chaque membre verse la même cotisation et, à tour de rôle, un membre « ramasse » toute la cagnotte.\n» 10 membres qui cotisent 5 000 F par semaine : le bénéficiaire de la semaine reçoit 10 × 5 000 = 50 000 F."]],
+geo:[
+ ["Les triangles","• La somme des angles d'un triangle vaut toujours 180°.\n• Dans un triangle équilatéral, les trois angles sont égaux : 180 ÷ 3 = 60°."],
+ ["Le théorème de Pythagore","Dans un triangle rectangle, le carré de l'hypoténuse est égal à la somme des carrés des deux autres côtés : c² = a² + b².\n» Côtés de 3 m et 4 m : 9 + 16 = 25, donc l'hypoténuse mesure 5 m. Les maçons s'en servent pour tracer un angle droit : la règle du 3-4-5.\n» La diagonale d'un carré de 1 m : d² = 1 + 1 = 2, donc d = √2 ≈ 1,41 m."],
+ ["Aires et périmètres","• Rectangle : aire = longueur × largeur. Une parcelle de 20 m sur 15 m fait 300 m².\n• Carré : périmètre = 4 × côté. Un terrain de 25 m de côté a 100 m de périmètre (et 625 m² d'aire).\n» Une parcelle de 500 m² avec 20 m de façade a une profondeur de 500 ÷ 20 = 25 m."],
+ ["Le cercle et le disque","• Longueur du cercle (circonférence) : 2πr\n• Aire du disque : πr²\n» Un disque de rayon 2 m : π × 2² = 4π ≈ 12,57 m². Ne confonds pas les deux formules !"],
+ ["Les volumes","• Cube : volume = arête³. Un cube de 3 m d'arête : 3 × 3 × 3 = 27 m³.\n• Pavé droit : longueur × largeur × hauteur.\n• Les volumes s'expriment en unités cubes (m³), les aires en unités carrées (m²)."]],
+arith:[
+ ["Diviseurs et nombres premiers","• Un nombre premier a exactement deux diviseurs : 1 et lui-même. 17 est premier ; 15 = 3 × 5, 21 = 3 × 7 et 27 = 3 × 9 ne le sont pas.\n• Les diviseurs de 12 sont 1, 2, 3, 4, 6 et 12 : six diviseurs."],
+ ["PGCD et PPCM","• PGCD : le plus grand diviseur commun. Pour 12 et 18 : 6.\n• PPCM : le plus petit multiple commun. Pour 4 et 6 : 12.\n• La division euclidienne : 47 = 5 × 9 + 2, le reste de 47 par 5 est 2."],
+ ["Puissances de 2, fractions et suites","• 2¹⁰ = 1 024 : c'est pourquoi un kilo-octet vaut parfois 1 024 octets.\n• 0,25 = 25/100 = 1/4.\n• Dans la suite 2 ; 4 ; 8 ; 16, chaque terme est le double du précédent (suite géométrique de raison 2) : le suivant est 32."],
+ ["Raisonner juste","« S'il pleut, la route est mouillée. » Si la route est mouillée, on ne peut PAS conclure qu'il a plu : une conduite d'eau peut avoir cassé. Cette erreur s'appelle « l'affirmation du conséquent ».\n• Nier « tous » : il suffit d'un contre-exemple. La négation de « Tous les étudiants sont présents » est « Au moins un étudiant est absent »."]],
+algo:[
+ ["Qu'est-ce qu'un algorithme ?","Un algorithme est une suite finie d'instructions pour résoudre un problème. Une recette de cuisine ou l'itinéraire pour aller à Dantokpa en sont des exemples.\n• On le pense avant de le coder, étape par étape."],
+ ["Variables et affectations","Une variable est une boîte qui contient une valeur. L'ordre des instructions compte.\n» x ← 3 ; x ← x + 2 ; x ← x × 2 : x vaut 3, puis 5, puis 10.\n• Un booléen ne prend que deux valeurs : Vrai ou Faux (souvent 1 ou 0)."],
+ ["Conditions et boucles","• « Si note ≥ 10 alors Admis sinon Ajourné » : avec exactement 10, la condition « supérieur ou égal » est vraie → Admis.\n• La boucle « pour i allant de 1 à 5 » s'exécute 5 fois.\n• Une boucle infinie est une boucle dont la condition d'arrêt n'est jamais atteinte : le programme semble « planté »."],
+ ["Chercher vite : la dichotomie","On compare au milieu de la liste et on garde la bonne moitié. Cela n'a de sens que si la liste est triée.\n• Chaque comparaison divise la liste par 2 : pour 1 024 nombres, il faut environ 10 comparaisons, car 2¹⁰ = 1 024."],
+ ["Trier et la récursivité","• Le tri à bulles compare les éléments deux à deux en plusieurs passages : environ n² opérations. Pour de grandes listes, on préfère des tris plus rapides.\n• Une fonction qui s'appelle elle-même est dite récursive : factorielle(n) = n × factorielle(n − 1), jusqu'à factorielle(1) = 1."]],
+prog:[
+ ["Premiers pas en Python","• print(\"Bénin\") affiche Bénin, sans les guillemets.\n• len(\"Cotonou\") compte les caractères : 7.\n• Un bug est une erreur dans un programme ; le corriger, c'est « déboguer »."],
+ ["Les nombres et les types","• 7 // 2 = 3 : la division entière garde la partie entière du quotient.\n• 7 % 2 = 1 : le reste de la division. Reste 0 → le nombre est pair.\n• \"123\" entre guillemets est une chaîne de caractères (str), pas un nombre. int(\"123\") la transforme en nombre."],
+ ["Listes et boucles","• Les listes commencent à l'indice 0 : [10, 20, 30][0] vaut 10.\n• range(3) produit 0, 1 et 2 : for i in range(3): print(i) affiche 0, 1, 2."],
+ ["Le web","• HTML (HyperText Markup Language) décrit le contenu des pages web.\n• JavaScript s'exécute directement dans le navigateur et rend les pages interactives."]],
+res:[
+ ["Les adresses sur Internet","• IP signifie Internet Protocol : chaque appareil reçoit une adresse pour que les données arrivent au bon endroit.\n• Une adresse IPv4, c'est 4 nombres de 0 à 255 séparés par des points : 192.168.1.10 est valide ; un nombre comme 300 ne l'est pas.\n• Le DNS est l'annuaire d'Internet : il traduit un nom de site en adresse IP.\n• Le domaine national du Bénin est .bj (.be, c'est la Belgique ; .bn, le Brunei)."],
+ ["Comment Internet arrive à Cotonou","L'essentiel d'Internet arrive par des câbles à fibre optique posés au fond de l'océan, comme SAT-3, qui atterrissent sur la côte à Cotonou et relient le pays au reste du monde."],
+ ["Les appareils du réseau","• Le routeur relie ton réseau local à Internet et choisit le chemin des paquets de données.\n• Le Wi-Fi est une technologie de réseau sans fil : les données voyagent par ondes radio sur de courtes distances."],
+ ["Bits, octets et débit","• Un bit vaut 0 ou 1 ; 1 octet = 8 bits.\n• Les opérateurs annoncent les débits en bits, les fichiers sont en octets : 8 Mb/s = 1 Mo/s au maximum."],
+ ["La sécurité des connexions","Dans HTTPS, le « S » signifie « secure » : les échanges sont chiffrés. Mais attention, un faux site peut aussi avoir HTTPS : vérifie toujours l'adresse."]],
+robot:[
+ ["Percevoir, décider, agir","Un robot perçoit avec ses capteurs, décide avec son programme, puis agit avec ses actionneurs.\n• Un actionneur produit une action : un moteur, par exemple. Un capteur, lui, mesure."],
+ ["Les capteurs","• Le capteur à ultrasons mesure une distance : il envoie un son inaudible et mesure le temps de l'écho, comme une chauve-souris.\n• Les capteurs infrarouges voient la différence entre une ligne sombre et le sol clair : c'est ainsi qu'un robot « suiveur de ligne » suit son chemin."],
+ ["Moteurs et cartes","• Le servomoteur se place à un angle commandé, par exemple 90° : parfait pour un bras robotisé.\n• Arduino est une carte électronique programmable à microcontrôleur, bon marché, très utilisée pour apprendre."],
+ ["Un peu d'électricité","• Loi d'Ohm : U = R × I. Une résistance de 100 Ω parcourue par 0,05 A a 5 V à ses bornes.\n• Énergie d'une batterie ≈ tension × capacité : 12 V × 7 Ah = 84 Wh.\n• LED : diode électroluminescente (Light-Emitting Diode), elle éclaire en consommant très peu."],
+ ["La robotique au service des champs","Un drone permet à un producteur de coton de surveiller ses champs vus du ciel, de repérer vite les parcelles attaquées par les ravageurs et d'aider à traiter de façon ciblée."]],
+bdd:[
+ ["Tables, lignes et colonnes","Une base de données relationnelle range l'information dans des tables.\n• Une ligne est un enregistrement : dans une table « Clients », une ligne représente un client.\n• Les colonnes sont les champs : nom, téléphone…"],
+ ["La clé primaire","La clé primaire identifie chaque ligne de façon unique : deux lignes ne peuvent jamais avoir la même.\n» Au Bénin, l'ANIP attribue à chaque personne un numéro unique, le NPI : ce serait une excellente clé primaire.\n• Un même client enregistré deux fois est un doublon : il fausse les statistiques, et la clé primaire aide à l'éviter."],
+ ["Le langage SQL","SQL (Structured Query Language) est le langage standard des bases relationnelles.\n• SELECT lit des données, INSERT ajoute une ligne, UPDATE modifie, DELETE supprime, DROP efface toute une table (attention !).\n• WHERE filtre : SELECT * FROM etudiants WHERE ville = 'Cotonou'.\n• COUNT(*) compte les lignes : SELECT COUNT(*) FROM etudiants."],
+ ["Ne jamais tout perdre","Contre les pannes, une seule règle : faire des sauvegardes régulières, gardées dans un autre lieu, pour pouvoir tout restaurer."]],
+cyber:[
+ ["Des mots de passe solides","Un bon mot de passe est long et mélange majuscules, minuscules, chiffres et symboles, comme « Ma!Moto-Rouge_2026 ».\n• La double authentification ajoute une 2e preuve (code par SMS, appli) : même si on vole ton mot de passe, il manque le second facteur."],
+ ["Les arnaques","• L'hameçonnage (phishing) : un faux message qui imite une vraie entreprise pour voler tes codes. Vérifie l'expéditeur et l'adresse du site.\n• « Vous avez gagné 2 millions, envoyez 10 000 F de frais » : n'envoie rien. Un vrai gain ne demande jamais de payer d'abord.\n• Ton code secret mobile money ne se donne à personne : un vrai agent ne le demande jamais."],
+ ["Protéger ses appareils","• Installe les mises à jour : elles corrigent des failles de sécurité.\n• Sur un Wi-Fi public, évite les opérations bancaires et la saisie de mots de passe.\n• Un rançongiciel chiffre tes fichiers et réclame une rançon : des sauvegardes régulières permettent de restaurer sans payer.\n• Ne publie pas ta carte d'identité : c'est la porte ouverte à l'usurpation d'identité."],
+ ["La loi : le Code du numérique","Au Bénin, le Code du numérique (2018) regroupe les règles sur les communications et transactions électroniques, la protection des données personnelles et la cybercriminalité."]],
+const:[
+ ["La Constitution du 11 décembre 1990","La Constitution est la loi suprême du pays. La nôtre a été adoptée par référendum le 11 décembre 1990, après la Conférence nationale des forces vives de février 1990, qui a mis fin au régime du parti unique et ouvert l'ère du « Renouveau démocratique » : un modèle pour toute l'Afrique.\n• Elle a été révisée par la loi du 7 novembre 2019."],
+ ["Les symboles de la République","• Devise : Fraternité – Justice – Travail (« Liberté, Égalité, Fraternité » est celle de la France).\n• Capitale officielle : Porto-Novo, fixée par la Constitution. Cotonou est la capitale économique et le siège de la plupart des institutions."],
+ ["La séparation des pouvoirs","Trois pouvoirs qui se limitent l'un l'autre :\n• l'exécutif (le gouvernement) exécute les lois ;\n• le législatif (le Parlement) fait les lois ;\n• le judiciaire (les juges) tranche les litiges."],
+ ["Le président et le vice-président","Le président de la République est élu pour 5 ans, renouvelable une seule fois : nul ne peut faire plus de deux mandats.\n• Depuis la révision de 2019, il est élu en duo avec un vice-président de la République."],
+ ["L'Assemblée nationale et la Cour constitutionnelle","• L'Assemblée nationale élue en 2023 compte 109 députés, dont 24 sièges réservés aux femmes depuis la révision de 2019 (ils étaient 83 avant).\n• La Cour constitutionnelle compte 7 membres, pour un mandat de cinq ans renouvelable une fois."]],
+ohada:[
+ ["L'OHADA, c'est quoi ?","L'Organisation pour l'harmonisation en Afrique du droit des affaires unifie le droit des affaires entre ses États membres.\n• Traité signé le 17 octobre 1993 à Port-Louis, à l'île Maurice.\n• 17 États membres, surtout d'Afrique de l'Ouest et du Centre. Le Bénin fait partie des États fondateurs."],
+ ["Les Actes uniformes et la CCJA","• Les « Actes uniformes » sont directement applicables et obligatoires dans tous les États parties, sans loi nationale de transposition.\n• La Cour commune de justice et d'arbitrage (CCJA) siège à Abidjan : c'est la cour suprême commune pour le droit OHADA."],
+ ["Créer son entreprise","• Une entreprise commerciale s'immatricule au RCCM (registre du commerce et du crédit mobilier). Au Bénin, les formalités se font au guichet unique de création d'entreprise.\n• Dans une SARL (société à responsabilité limitée), les associés ne perdent au plus que leurs apports.\n• Le statut d'« entreprenant » est un statut simplifié pour les petits entrepreneurs individuels (vendeuses, artisans…) qui veulent sortir de l'informel."],
+ ["Le contrat","Sans consentement libre des parties, il n'y a pas de contrat. Un consentement obtenu par la violence ou la tromperie rend le contrat annulable."]],
+fam:[
+ ["Le Code des personnes et de la famille","Adopté en 2004, il régit le mariage, la filiation et les successions, et a modernisé le droit de la famille au Bénin."],
+ ["Le mariage","• Le Code ne reconnaît que le mariage monogamique : un seul époux, une seule épouse.\n• Âge minimum : 18 ans révolus, pour l'homme comme pour la femme. Le mariage d'enfants est interdit.\n• Le consentement libre de chacun des deux époux est obligatoire : le mariage forcé est interdit.\n• Le mariage civil est célébré par l'officier de l'état civil, à la mairie.\n• Le divorce est prononcé par le juge, par un jugement du tribunal."],
+ ["Majorité et citoyenneté","À 18 ans, on est majeur : on accomplit seul les actes de la vie civile et on acquiert le droit de vote."],
+ ["L'enfant","• La naissance se déclare au centre d'état civil : l'acte de naissance donne à l'enfant son identité officielle.\n• L'autorité parentale est exercée par les deux parents ensemble, dans l'intérêt de l'enfant."]],
+penal:[
+ ["Les grands principes","• Présomption d'innocence : toute personne est innocente tant que sa culpabilité n'est pas prouvée. C'est à l'accusation de prouver.\n• Légalité des délits et des peines : nul ne peut être puni pour un acte qui n'était pas interdit par la loi au moment des faits, ni d'une autre peine que celle prévue."],
+ ["Les infractions","De la moins grave à la plus grave :\n• contravention (ex. : stationnement interdit)\n• délit (ex. : vol)\n• crime (ex. : meurtre)\n• Mentir sous serment devant un tribunal, le faux témoignage, est une infraction : il peut faire condamner un innocent."],
+ ["Les textes et les juridictions","• Le Code pénal actuel a été adopté fin 2018, en remplacement de textes de l'époque coloniale.\n• La CRIET (Cour de répression des infractions économiques et du terrorisme) juge notamment la corruption, les détournements de fonds et le terrorisme.\n• Faire appel, c'est demander à la cour d'appel de rejuger l'affaire."],
+ ["Le procès","• Le procureur de la République représente le ministère public : il engage les poursuites et requiert une peine au nom de la société.\n• L'avocat défend l'accusé."],
+ ["La légitime défense","Riposter de façon nécessaire et proportionnée à une agression injuste et immédiate, c'est la légitime défense : elle supprime la responsabilité pénale."]],
+inst:[
+ ["Le découpage du territoire","• 12 départements : Alibori, Atacora, Atlantique, Borgou, Collines, Couffo, Donga, Littoral, Mono, Ouémé, Plateau et Zou.\n• Le Littoral est le plus petit : il se limite à la commune de Cotonou.\n• 77 communes."],
+ ["Qui dirige quoi ?","• Le préfet représente l'État dans le département.\n• Le maire dirige la commune. Les citoyens élisent les conseillers, qui élisent ensuite le maire parmi eux, au conseil communal."],
+ ["Les institutions","• La Cour constitutionnelle contrôle la constitutionnalité des lois et proclame les résultats de l'élection présidentielle.\n• La HAAC (Haute Autorité de l'audiovisuel et de la communication) régule radios, télés et presse, et veille à leur liberté et à leur éthique.\n• Depuis la révision de 2019, 24 sièges de députés sont réservés aux femmes, un par circonscription électorale."],
+ ["Langue et hymne","• Le français est la langue officielle ; les langues nationales (fon, yoruba, bariba, dendi…) sont reconnues et promues.\n• L'hymne national, depuis l'indépendance, est « L'Aube nouvelle »."]],
+fonc:[
+ ["Le foncier","• Depuis le Code foncier et domanial (2013), le certificat de propriété foncière est le titre de propriété définitif.\n• L'ANDF (Agence nationale du domaine et du foncier) délivre les certificats et tient les registres."],
+ ["Acheter une parcelle sans se faire piéger","Beaucoup de litiges viennent de terrains vendus deux fois ou appartenant à une collectivité. Avant d'acheter, vérifie toujours la situation juridique : documents, registres de l'ANDF.\n• Le bail, lui, est un contrat de location entre le propriétaire (bailleur) et le locataire (preneur)."],
+ ["Le contrat de travail","Ce qui le caractérise : un lien de subordination envers l'employeur, contre un salaire.\n• Durée légale : 40 heures par semaine ; au-delà, ce sont des heures supplémentaires.\n• En cas de conflit, on saisit d'abord l'inspection du travail pour une conciliation ; à défaut, le tribunal compétent tranche."],
+ ["La sécurité sociale","La CNSS (Caisse nationale de sécurité sociale) verse retraites et prestations (accidents du travail…) aux salariés du privé déclarés.\n• Sans déclaration ni cotisations, pas de droits à pension : vérifie que ton employeur te déclare."]],
+anat:[
+ ["Le squelette","• Un adulte compte environ 206 os ; un bébé en a davantage, car certains os se soudent en grandissant.\n• Le fémur, l'os de la cuisse, est le plus long et l'un des plus solides."],
+ ["Le cœur et la respiration","• Le cœur a 4 cavités : deux oreillettes et deux ventricules. Son muscle est le myocarde ; le péricarde est l'enveloppe qui l'entoure.\n• Les échanges entre l'air et le sang se font dans les alvéoles des poumons : l'oxygène entre dans le sang, le gaz carbonique en sort.\n• Le diaphragme est le principal muscle de la respiration : en se contractant, il fait entrer l'air."],
+ ["Les organes de la digestion et du filtrage","• Le foie produit la bile, stockée dans la vésicule biliaire, utile pour digérer les graisses.\n• Le pancréas fabrique l'insuline, qui fait baisser le sucre dans le sang ; son manque cause le diabète.\n• Les deux reins filtrent environ 180 litres de sang par jour et fabriquent l'urine."],
+ ["La peau","C'est le plus grand organe du corps : environ 2 m² chez l'adulte. Elle protège, régule la température et permet de ressentir."]],
+physio:[
+ ["Les constantes vitales","• Température normale : environ 37 °C ; au-dessus de 38 °C, c'est la fièvre.\n• Cœur au repos : 60 à 100 battements par minute (moins chez un sportif entraîné).\n• Respiration au repos : environ 12 à 20 cycles par minute."],
+ ["La tension artérielle","• Normale chez l'adulte : environ 12/8 (120/80 mmHg).\n• Hypertension : 14/9 (140/90 mmHg) ou plus, mesuré plusieurs fois. Souvent silencieuse, elle se dépiste par une simple mesure."],
+ ["Le sang","• Globules rouges : grâce à l'hémoglobine, ils transportent l'oxygène.\n• Globules blancs : ils défendent le corps contre microbes et parasites, c'est le système immunitaire.\n• Plaquettes : elles forment un bouchon pour arrêter les saignements (coagulation).\n• Le groupe O négatif est le donneur « universel » de globules rouges en urgence."],
+ ["Le sucre dans le sang","L'insuline fait baisser le taux de sucre dans le sang, le glucagon le fait remonter : les deux hormones s'équilibrent."]],
+palu:[
+ ["Comment on attrape le paludisme","• Le parasite responsable est le Plasmodium, surtout Plasmodium falciparum en Afrique de l'Ouest, le plus dangereux.\n• Il est transmis par la piqûre de l'anophèle femelle : seule la femelle pique pour se nourrir de sang.\n• Il ne se transmet pas en serrant la main d'un malade : il faut une piqûre (ou du sang contaminé)."],
+ ["Reconnaître et soigner","• Signes typiques : fièvre, frissons, maux de tête, courbatures. Toute fièvre doit faire penser au paludisme et conduire à un test de diagnostic rapide.\n• Le traitement de référence d'un paludisme simple : une combinaison à base d'artémisinine (CTA), sur prescription.\n• Les plus vulnérables : les enfants de moins de 5 ans et les femmes enceintes."],
+ ["Se protéger","• Dormir sous une moustiquaire imprégnée d'insecticide (MILDA), car les anophèles piquent surtout la nuit.\n• Supprimer les eaux stagnantes (pneus, boîtes, caniveaux bouchés) : les moustiques y pondent leurs larves."],
+ ["D'autres maladies à connaître","• La fièvre de Lassa, qui a déjà touché le Bénin, se transmet surtout par des rongeurs (le rat multimammate) et leurs déjections : protège les vivres.\n• Le choléra s'attrape en consommant de l'eau ou des aliments souillés : eau potable, aliments bien cuits et lavage des mains au savon."]],
+sante:[
+ ["Les vaccins","Un vaccin entraîne le système immunitaire à reconnaître un microbe : le corps apprend à se défendre sans tomber gravement malade.\n• Le BCG, donné à la naissance, protège les jeunes enfants contre les formes graves de tuberculose."],
+ ["Hygiène et diarrhées","• Le lavage des mains au savon (avant de manger, après les toilettes) réduit fortement les diarrhées.\n• Contre la déshydratation d'un enfant qui a la diarrhée : une solution de réhydratation orale (SRO), avec le zinc."],
+ ["Mère et enfant","L'OMS recommande l'allaitement exclusif pendant les 6 premiers mois, puis un allaitement poursuivi avec d'autres aliments."],
+ ["La drépanocytose","C'est une maladie génétique héréditaire des globules rouges, fréquente en Afrique de l'Ouest.\n» Deux parents « AS » : chacun transmet A ou S au hasard → AA, AS, SA, SS. À chaque grossesse, 1 risque sur 4 d'avoir un enfant « SS ». D'où l'intérêt de connaître son électrophorèse avant de se marier."],
+ ["Prévenir les risques","• Le VIH se transmet par voie sexuelle, par le sang et de la mère à l'enfant. Pas par les moustiques, ni en partageant un repas.\n• Après une morsure de chien suspect de rage : laver la plaie et consulter vite pour la vaccination antirabique. Une fois les symptômes apparus, la rage est presque toujours mortelle.\n• L'automédication est risquée : mauvais médicament, mauvaise dose, effets dangereux."]],
+secours:[
+ ["Protéger, alerter, secourir","Toujours dans cet ordre : protéger pour éviter un sur-accident, alerter les secours, puis faire les gestes."],
+ ["La victime inconsciente","• Si elle respire normalement : la position latérale de sécurité (PLS) garde les voies respiratoires dégagées.\n• Un motard inconscient : on ne retire pas son casque, sauf si c'est indispensable pour le faire respirer (risque pour la colonne cervicale)."],
+ ["L'arrêt cardiaque","• Massage cardiaque : fort et vite, au centre de la poitrine, 100 à 120 compressions par minute, sans s'arrêter jusqu'aux secours.\n• Rapport : 30 compressions pour 2 insufflations. Si on ne sait pas insuffler, compressions en continu.\n• Le défibrillateur automatisé externe (DAE) analyse le rythme du cœur et délivre un choc si nécessaire ; il guide à la voix, tout le monde peut s'en servir."],
+ ["Étouffement, saignement, brûlure","• Adulte conscient qui ne peut plus parler ni tousser : jusqu'à 5 claques dans le dos, puis jusqu'à 5 compressions abdominales (Heimlich), en alternance.\n• Saignement abondant : appuyer fortement sur la plaie avec un tissu propre.\n• Brûlure légère : la refroidir sous l'eau tempérée plusieurs minutes. Ni beurre, ni dentifrice, ni huile."],
+ ["Morsure de serpent","Calmer et immobiliser la victime, puis l'emmener vite au centre de santé. Inciser, sucer ou serrer aggrave les choses."]],
+nutri:[
+ ["Les familles d'aliments","• Protéines (construisent les muscles) : haricot (niébé), poisson, viande.\n• Glucides (énergie) : gari, igname et autres féculents, à compléter avec protéines et légumes.\n• Un manque de protéines chez l'enfant provoque le kwashiorkor : ventre gonflé, œdèmes, cheveux décolorés. Cette malnutrition grave se soigne."],
+ ["Les vitamines","• L'huile de palme rouge est riche en provitamine A (bêta-carotène).\n• Un manque de vitamine A provoque des troubles de la vision la nuit (« cécité nocturne ») ; elle protège aussi contre les infections.\n• Vitamine C : orange, mangue, goyave, ananas. Elle aide aussi à absorber le fer.\n• Les feuilles de moringa, cultivé au Bénin, sont riches en vitamines et minéraux et enrichissent bouillies et sauces."],
+ ["Les minéraux","• Un manque de fer provoque l'anémie : fatigue, pâleur. Sources : viande, poisson, légumes-feuilles.\n• Le sel iodé prévient le goitre et les troubles liés au manque d'iode, indispensable à la thyroïde et au développement des enfants."],
+ ["Attention au sucre","Les boissons sucrées en excès augmentent le risque de diabète et d'obésité. L'eau reste la meilleure boisson."]],
+royaumes:[
+ ["Le royaume du Danxomè","• Capitale : Abomey, où résidaient les rois.\n• La tradition présente Houégbadja comme le fondateur du royaume, au XVIIe siècle.\n• En 1727, le roi Agadja conquit Ouidah et donna au royaume un accès à la mer."],
+ ["Les symboles des rois","Chaque roi avait son emblème :\n• Ghézo : le buffle, symbole de force\n• Glèlè : le lion\n• Béhanzin : le requin, qui menace les navires européens, symbole de sa résistance face aux Français"],
+ ["Béhanzin et la conquête","Après sa reddition en 1894, Béhanzin fut déporté en Martinique. Il mourut en Algérie en 1906 ; ses restes reviendront plus tard au Bénin."],
+ ["Les Amazones","Les « Amazones » (agojie, ou minon) étaient les guerrières d'élite du royaume, redoutées. La statue géante de l'Amazone, à Cotonou, leur rend hommage."],
+ ["Les palais d'Abomey","Inscrits au patrimoine mondial de l'UNESCO depuis 1985, ils sont célèbres pour leurs bas-reliefs, qui racontent l'histoire des rois."],
+ ["Les héros de la résistance","• Bio Guéra, héros du Borgou, a mené la résistance des Baatombu contre la colonisation ; il est tombé en 1916.\n• Kaba, dans l'Atacora, a mené la révolte contre le recrutement forcé pendant la Première Guerre mondiale."]],
+dahomey:[
+ ["La colonie du Dahomey","Avant l'indépendance, le Dahomey était une colonie rattachée à l'Afrique-Occidentale française (AOF), dont la capitale était Dakar."],
+ ["L'indépendance","• Le Dahomey devient indépendant le 1er août 1960 : c'est la fête nationale.\n• Hubert Maga est le premier président de la République du Dahomey.\n• Les paroles de l'hymne « L'Aube nouvelle » sont de l'abbé Gilbert Jean Dagnon."],
+ ["De Kérékou à la République populaire","• Mathieu Kérékou arrive au pouvoir le 26 octobre 1972.\n• Le 30 novembre 1975, le pays prend le nom de République populaire du Bénin."],
+ ["Le Renouveau démocratique","• La Conférence nationale des forces vives se tient du 19 au 28 février 1990 à Cotonou et ouvre la voie au multipartisme.\n• Sa célébrité : un pouvoir de parti unique a accepté une transition pacifique vers la démocratie, sans guerre. Ce « modèle béninois » a inspiré d'autres pays africains.\n• Nicéphore Soglo remporte la première présidentielle du Renouveau, en 1991. Mathieu Kérékou sera réélu démocratiquement en 1996."]],
+cultures:[
+ ["Les langues","• Le fon (fɔngbè) est la langue nationale la plus parlée dans le sud, et très répandue au centre.\n• Le bariba (baatonum) est parlé surtout dans le nord-est : Borgou et Alibori."],
+ ["Les masques et les traditions","• Les Zangbéto, masques couverts de raphia, sont les « gardiens de la nuit » chez les Goun et les Fon.\n• Les Egungun représentent les esprits des ancêtres revenus parmi les vivants, surtout dans les cultures yoruba-nago.\n• Le Gèlèdè, inscrit au patrimoine immatériel de l'UNESCO, est une tradition de masques yoruba-nago qui honore les mères."],
+ ["Les fêtes","• Le 10 janvier, fête des religions endogènes (Vodun Days), est un jour férié ; Ouidah accueille de grandes célébrations.\n• La Gaani est la grande fête des Baatombu, surtout célébrée à Nikki : fête de la cavalerie et des rois."],
+ ["Habitats et savoir-faire","• Les « tata somba » sont des maisons-forteresses à étage, en terre, des Otammari (Bètammaribè), dans l'Atacora.\n• Les Tofinou ont bâti la cité lacustre de Ganvié sur le lac Nokoué, à l'abri des raids d'esclaves selon la tradition.\n• Le kanvô est un pagne tissé à la main, traditionnel au sud, porté lors des cérémonies."]],
+patrim:[
+ ["Ouidah, ville de mémoire","• La Porte du Non-Retour se trouve au bout de la Route des esclaves, sur la plage de Ouidah : un mémorial de la traite négrière.\n• Le Temple des Pythons est aussi à Ouidah, en face de la basilique : le python y est sacré.\n• La « Route des Pêches » longe la côte atlantique, de Cotonou vers Ouidah, entre plages et villages de pêcheurs."],
+ ["Ganvié et Porto-Novo","• Ganvié, la « Venise de l'Afrique », est bâtie sur pilotis sur le lac Nokoué.\n• Le musée Honmè est installé dans l'ancien palais royal de Porto-Novo."],
+ ["Abomey et Cotonou","• Les bas-reliefs des palais d'Abomey racontent l'histoire et les exploits des rois : un livre d'histoire en argile.\n• À Cotonou, une statue géante inaugurée en 2022 représente une Amazone, guerrière du Danxomè, haute d'une trentaine de mètres."],
+ ["La nature du Nord","• Le parc national de la Pendjari, dans l'Atacora, abrite lions, éléphants, hippopotames et buffles.\n• Le complexe W-Arly-Pendjari, inscrit à l'UNESCO, est partagé par le Bénin, le Burkina Faso et le Niger.\n• Les chutes de Kota, près de Natitingou, sont aussi dans l'Atacora."]],
+geog:[
+ ["Un pays tout en longueur","• Superficie : environ 114 760 km² (114 763 km²), sur environ 700 km du sud au nord.\n• Voisins : le Togo à l'ouest, le Nigeria à l'est, le Niger et le Burkina Faso au nord. Le fleuve Niger sépare le Bénin et le Niger vers Malanville.\n• Une façade maritime d'environ 120 km sur l'océan Atlantique (golfe de Guinée)."],
+ ["Relief et eaux","• Point culminant : le mont Sokbaro, 658 m, à la frontière avec le Togo.\n• L'Ouémé est le plus long fleuve coulant entièrement au Bénin : environ 500 km jusqu'au lac Nokoué et à la lagune de Porto-Novo.\n• Le lac Nokoué s'étend entre Cotonou et Porto-Novo, vers Sô-Ava et les Aguégués."],
+ ["Le climat","Le sud a un climat subéquatorial : deux saisons des pluies et deux saisons sèches. Le nord n'a qu'une saison des pluies."],
+ ["La population","• Au recensement de 2013 (RGPH-4) : 10 008 749 habitants, environ 10 millions. La population a encore beaucoup augmenté depuis.\n• Cotonou est la plus grande ville, capitale économique et principal port du pays."]],
+eco:[
+ ["Les grandes productions","• Le coton est la première exportation agricole : le Bénin est l'un des premiers producteurs d'Afrique.\n• Après le coton, la noix de cajou (anacarde), qui pousse surtout au centre et au nord.\n• L'ananas « pain de sucre », cultivé notamment autour d'Allada, est réputé pour sa douceur."],
+ ["Le port et les échanges","• Le Port autonome de Cotonou est la porte d'entrée commerciale du pays, et aussi du Niger et du Burkina Faso, sans accès à la mer.\n• Le Nigeria est le principal partenaire commercial : une grande part des échanges passe par la frontière de Sèmè-Kraké.\n• Dantokpa, au bord de la lagune, est le grand marché de Cotonou, réputé dans toute l'Afrique de l'Ouest."],
+ ["La monnaie","Le Bénin utilise le franc CFA d'Afrique de l'Ouest (BCEAO), commun aux huit États de l'UEMOA (Union économique et monétaire ouest-africaine). Le naira est la monnaie du Nigeria."],
+ ["Transformer sur place","La zone de Glo-Djigbé (GDIZ) est une zone industrielle pour transformer sur place des produits comme le coton : cela crée plus d'emplois et de valeur que d'exporter des matières brutes."],
+ ["Le secteur informel","Les activités non déclarées (petits commerces de rue, ateliers…) forment le secteur informel. Il fait vivre une grande partie de la population, mais sans protection sociale : d'où l'intérêt de statuts simples comme l'« entreprenant »."]]
+};
+/* ---------- affichage du cours, leçon par leçon, avant le quiz ---------- */
+function uniCours26(k){const s=UNI.sess;if(!s)return;const L=UNI_COURS[s.c.id],S=uniS();uniUI(true);{const fs=document.getElementById("fn-sub");if(fs){fs.style.opacity=0;clearTimeout(fs._t)}}paused=true;s.ans=-1;s.ck=k;
+  if(!document.getElementById("uc26-st")){const st=document.createElement("style");st.id="uc26-st";st.textContent=`#uni-q .uc{max-height:min(62vh,520px);overflow:auto;padding-right:4px}
+#uni-q .uc h3{margin:2px 0 10px;font:750 21px/1.25 Georgia,serif;color:#F4C430}#uni-q .uc p{margin:0 0 9px;font-size:16.5px;line-height:1.55;color:#EEF2F8}
+#uni-q .uc ul{margin:4px 0 10px;padding-left:4px;list-style:none}#uni-q .uc li{position:relative;padding:4px 0 4px 22px;font-size:16px;line-height:1.5}#uni-q .uc li:before{content:"";position:absolute;left:4px;top:13px;width:8px;height:8px;border-radius:2px;background:#F4C430;transform:rotate(45deg)}
+#uni-q .uc .ex{margin:6px 0 10px;padding:10px 14px;border-radius:10px;background:rgba(61,190,107,.12);border-left:4px solid #3DBE6B;font-size:15.5px;line-height:1.5}#uni-q .uc .ex b{color:#5FE08C}
+#uni-q .pg{height:5px;border-radius:3px;background:#2A3A58;overflow:hidden;margin:2px 0 12px}#uni-q .pg i{display:block;height:100%;background:linear-gradient(90deg,#F4C430,#FFDD6E);transition:width .35s}
+#uni-q .uc{animation:uqin .35s}`;document.head.appendChild(st)}
+  const[t,body]=L[k],esc=x=>x.replace(/&/g,"&amp;").replace(/</g,"&lt;");let h="",ul=false;
+  for(const ln of body.split("\n")){if(ln.startsWith("• ")){if(!ul){h+="<ul>";ul=true}h+="<li>"+esc(ln.slice(2))+"</li>";continue}if(ul){h+="</ul>";ul=false}
+    if(ln.startsWith("» "))h+=`<div class="ex"><b>Exemple · </b>${esc(ln.slice(2))}</div>`;else h+="<p>"+esc(ln)+"</p>"}if(ul)h+="</ul>";
+  const last=k===L.length-1,seen=S&&S.cours26&&S.cours26[s.c.id];
+  UNI.ui.innerHTML=`<div class="card"><div class="hd"><span><b>${s.c.name}</b> · ${s.c.prof}</span><span>Cours · leçon ${k+1}/${L.length}</span></div><div class="pg"><i style="width:${Math.round((k+1)*100/L.length)}%"></i></div>
+   <div class="uc"><h3>${esc(t)}</h3>${h}</div>
+   <div class="nx"><span>${k>0?'<button class="b s" data-k="prev">◀ Précédent</button>':""}${seen&&!last?' <button class="b s" data-k="skip">Passer au quiz</button>':""}</span><button class="b" data-k="next">${last?"J'ai compris : commencer le quiz ▶":"Leçon suivante ▶"}</button></div></div>`;
+  const q=x=>UNI.ui.querySelector(`[data-k="${x}"]`);if(q("prev"))q("prev").onclick=()=>uniCours26(k-1);if(q("skip"))q("skip").onclick=uniCours26Fin;q("next").onclick=()=>last?uniCours26Fin():uniCours26(k+1)}
+function uniCours26Fin(){const s=UNI.sess;if(!s)return;const S=uniS();if(S){S.cours26=S.cours26||{};S.cours26[s.c.id]=1;try{save()}catch(e){}}s.cours26=2;s.ans=null;uniAsk()}
+{const o=uniAsk;uniAsk=function(){const s=UNI.sess;if(s&&s.i===0&&!s.cours26&&!s.end&&typeof UNI_COURS!=="undefined"&&UNI_COURS[s.c.id]){s.cours26=1;return uniCours26(0)}return o()}}
 
 /*ILE-END*/
 </script>
