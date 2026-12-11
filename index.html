@@ -19881,7 +19881,10 @@ const CY25={sg:{},an:{},t:{},t1:{},w:0,lt:0};
    la même à chaque image (mesurée sur la marche, recopiée des deux façons : écart constant à ±1,6° près) ; on la retire de ces mouvements.
    Le mouvement lui-même (gestes, rythme, durée, placement) ne change pas : seule la posture du tronc est remise droite. */
 const PO25={bones:["Hips","LeftUpLeg","RightUpLeg","Spine","Spine1","Spine2","Neck","Head","LeftShoulder","RightShoulder","LeftArm","RightArm"],
-  clips:["idle","pose","cheer","wave","look","phonecall","standup2","pockets","pray","clap","reach","pickup","throw","fruit","carry"]};
+  clips:["pose","wave","phonecall","pockets","clap","fruit","carry"]};
+/* maj-26 : mesuré clip par clip (angle du haut du dos, moyenne sur 6 instants, comparé à la marche = 18°) : seuls ces mouvements avaient
+   le torse bombé et le cou rejeté (−4° à +10°). Le repos (« idle », 17°), regarder, prier, se relever, joie, ramasser, lancer, attraper
+   étaient déjà droits : la correction les penchait en avant de 16° de trop (bassin en arrière, poitrine en avant). Ils retrouvent leur posture d'origine. */
 function po25Q(clip,bn,t){const tr=clip.tracks.find(x=>{const[a,b]=x.name.split(".");return b==="quaternion"&&(a===bn||a.endsWith(":"+bn)||a==="mixamorig"+bn||a.endsWith(bn)&&a.length-bn.length<=10)});if(!tr)return null;const v=tr.createInterpolant().evaluate(t%clip.duration);return new THREE.Quaternion(v[0],v[1],v[2],v[3])}
 function po25Apply(g){const u=g&&g.userData;if(!u||!u.mh||u.po25||!u.mixer||!/^joueu(r|se)$/.test(u.id||""))return;u.po25=1;
   const acts=u.mixer._actions||[];let D=null,src="";
