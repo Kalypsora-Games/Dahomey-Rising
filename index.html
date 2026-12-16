@@ -13913,7 +13913,7 @@ function croPose(A,walk,swim,jaw){faAlliPose(A,0,walk,swim,jaw);const B=A.B,b=Ma
 function croTick(dt){if(FA.st!==2||!CRO.list.length)return;const[ox,oz]=vilO(),px=P.x*K-ox,pz=P.y*K-oz,pd0=Math.hypot(px,pz),busy=(typeof CINE!=="undefined"&&CINE.on)||(typeof CR!=="undefined"&&CR.on)||(typeof GQ!=="undefined"&&GQ.sleep);
   const bike=typeof BKE!=="undefined"&&BKE.on,prey=!busy&&!P.onBoat&&!LAC.swim&&pd0>125&&vilIn(P.x*K,P.y*K)&&!(GS.L&&Math.hypot(px-GS.L.H[0],pz-GS.L.H[1])<GS_RH+1);
   const fast=Math.hypot(P.vx||0,P.vy||0)*K>3||bike;
-  for(const A of CRO.list){if(A.gone){A.g.visible=false;continue}const dx=px-A.x,dz=pz-A.z,dp=Math.hypot(dx,dz);A.cd=Math.max(0,A.cd-dt);let walk=0,jaw=FA_JO*.08,swim=croWet(A);
+  const gqEnd31=(G.flags.gq||0)>=5||!!G.flags.gqDone||(typeof GQ!=="undefined"&&GQ.gone);for(const A of CRO.list){if(gqEnd31&&!A.gone)A.gone=1;if(A.gone){A.g.visible=false;if(A.blood)A.blood.visible=false;continue}const dx=px-A.x,dz=pz-A.z,dp=Math.hypot(dx,dz);A.cd=Math.max(0,A.cd-dt);let walk=0,jaw=FA_JO*.08,swim=croWet(A);
     if(A.st==="dead"){croDeadTick(A,dt);continue}
     // perception : champ de vision devant lui, ou tout près de son corps (ou bruyant à vélo / en courant)
     const fx=Math.sin(A.ry),fz=Math.cos(A.ry),cosA=dp>.01?(dx*fx+dz*fz)/dp:1;
@@ -13963,6 +13963,7 @@ function croPsnLevel(){const p=G&&G.flags?G.flags.poison:0;return p===1?1:p===2?
   const u=playerWalk&&playerWalk.userData;if(I>=1&&mv&&u&&u.A&&u.A.injwalk&&!P.wet&&!P.air)u.force={clip:"injwalk",until:T+.15,ts:Math.max(.6,Math.min(1.3,P.speed*K/1.25))}}}
 /* ---------- sauvegarde / reprise : corps du crocodile tué ---------- */
 function croRestore(){const D=G&&G.flags&&G.flags.croDead;if(!D)return;const A=CRO.list[D.i]||CRO.list[0];if(!A)return;A.st="dead";A.x=D.x;A.z=D.z;A.ry=D.ry;A.dead=1;A.roll=1.48;A.hp=0;if(G.flags.gq>=4)A.gone=1}
+{const o=croRestore;croRestore=function(){o();if((G.flags.gq||0)>=5||G.flags.gqDone)for(const A of CRO.list)A.gone=1}}
 function croDeadTick(A,dt){A.dead=Math.min(1,(A.dead||0)+dt/1.6);const k=A.dead,e=k*k*(3-2*k);A.roll=1.48*e;A.v=0;A.yr=0;
   if(A.g.visible&&!A.drag){croPose(A,0,false,FA_JO*.45);const gy=croWet(A)?Math.max(faGround(A.x,A.z),LACW-.5):0;A.g.position.set(A.x,gy,A.z);A.g.rotation.set(0,0,0);A.g.quaternion.setFromEuler(new THREE.Euler(0,A.ry,A.roll,"YXZ"));croGround(A,gy)}}
 function croKill(A){A.st="dead";A.dead=0;A.hp=0;A.shake=0;A.neckP=0;G.flags.croDead={i:A.id,x:A.x,z:A.z,ry:A.ry};if((G.flags.gq||0)<3&&(G.flags.gq||0)>=2)G.flags.gq=3;try{save()}catch(e){}}
@@ -21490,6 +21491,34 @@ function ca30End(){CA30.on=false;CINE.hold=false;CINE.i=0;CINE.t=0;if(typeof RF2
     // 3) retour au premier plan, quelques images pour que tout se pose, puis le film démarre
     if(CA30.f>=4){if(typeof RF2!=="undefined")RF2.tt0=CA30.tt0||0;const s=CINE.shots[0];if(s){const C=s.cam(0),L=s.look(0);camera.position.set(C[0],C[1],C[2]);camera.lookAt(L[0],L[1],L[2])}ca30End()}
     else{if(typeof RF2!=="undefined")RF2.tt0=CA30.tt0||0}}catch(e){console.warn("arrivée",e);CA30.on=false;if(CA30.el)CA30.el.remove()}}}
+
+/* ===================== maj-31 =====================
+   1) À vélo sur la colline du guérisseur, la caméra monte avec toi : elle visait le sol au pied de la colline (hauteur fixe),
+      elle finissait dans les herbes, sous le vélo. Elle suit maintenant la hauteur du terrain sous le vélo, en douceur,
+      sans jamais passer sous la pente derrière toi (en montée comme en descente).
+   2) Une fois les guérisseurs partis, il ne reste plus aucun crocodile vivant. */
+const BKC31={hS:0,cd:null};
+{const o=updateCamera;updateCamera=function(dt){o(dt);try{
+  if(!started||typeof BKE==="undefined"||!BKE.on||(typeof CINE!=="undefined"&&CINE.on)||P.onMoto||typeof GS==="undefined"||!GS.ready||typeof m17Hill!=="function"){BKC31.hS=0;BKC31.cd=null;return}
+  const d=Math.min(dt||.016,.05),h=m17Hill(BKE.x,BKE.z);BKC31.hS+=(h-BKC31.hS)*Math.min(1,d*12);if(h<=0&&BKC31.hS<.005){BKC31.hS=0;BKC31.cd=null;return}
+  const tx=P.x*K,tz=P.y*K,ty=1.5+BKC31.hS,ox=Math.sin(CAM.th)*Math.cos(CAM.ph),oy=Math.sin(CAM.ph),oz=Math.cos(CAM.th)*Math.cos(CAM.ph);
+  const dd=camClear(tx,ty,tz,ox,oy,oz,CAM.d);if(BKC31.cd==null)BKC31.cd=CAM.cd!=null?CAM.cd:dd;BKC31.cd=dd<BKC31.cd?dd:BKC31.cd+(dd-BKC31.cd)*Math.min(1,d*3);CAM.cd=BKC31.cd;
+  const c=camera.position;c.set(tx+ox*BKC31.cd,ty+oy*BKC31.cd+Math.max(0,1.1-BKC31.cd)*.35,tz+oz*BKC31.cd);
+  const hc=m17Hill(c.x,c.z);if(c.y<hc+.6)c.y=hc+.6;camera.lookAt(tx,ty,tz);
+  // le tremblement du venin (s'il y en a) reste appliqué
+  const I=typeof CRO!=="undefined"?CRO.psn:0;if(I>=.02){const a=I*(.035+.025*Math.sin(T*1.3));c.x+=Math.sin(T*13.1)*a*.6+Math.sin(T*3.7)*a;c.y+=Math.sin(T*11.7+1)*a*.5;c.z+=Math.cos(T*12.3)*a*.6+Math.cos(T*2.9)*a;camera.rotateZ(Math.sin(T*1.7)*.025*I+Math.sin(T*9)*.006*I)}
+  camera.updateMatrixWorld(true)}catch(e){if(!BKC31.err){BKC31.err=String(e);console.warn("caméra vélo colline",e)}}}}
+
+/* maj-31 : animations — trouver les os par leur nom sans reparcourir tout le personnage à chaque piste.
+   Même résultat qu'avant (même ordre de recherche), mais un nouveau passant / une nouvelle animation se prépare beaucoup plus vite :
+   plus d'à-coup quand quelqu'un apparaît ou change de mouvement. */
+(function(){const PB=THREE.PropertyBinding;if(!PB||PB.__fn31)return;const orig=PB.findNode,C=new WeakMap();
+  function build(root){const m=new Map();(function walk(ch){for(let i=0;i<ch.length;i++){const c=ch[i];if(!m.has(c.name))m.set(c.name,c);if(!m.has(c.uuid))m.set(c.uuid,c);walk(c.children)}})(root.children);return m}
+  function inside(n,root){for(let o=n.parent,k=0;o&&k<64;o=o.parent,k++)if(o===root)return true;return false}
+  PB.findNode=function(root,nodeName){if(!nodeName||nodeName===""||nodeName==="."||nodeName===-1||nodeName===root.name||nodeName===root.uuid||!root||!root.children||(root.skeleton&&root.skeleton.getBoneByName(nodeName)))return orig.call(this,root,nodeName);
+    let m=C.get(root);if(!m){m=build(root);C.set(root,m)}let n=m.get(nodeName);
+    if(n&&(n.name===nodeName||n.uuid===nodeName)&&inside(n,root))return n;
+    m=build(root);C.set(root,m);n=m.get(nodeName);return n||orig.call(this,root,nodeName)};PB.__fn31=1})();
 
 /*ILE-END*/
 </script>
