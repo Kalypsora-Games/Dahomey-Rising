@@ -10760,11 +10760,11 @@ function grBuild(){if(GR.built)return;GR.built=true;grFrame();const RT=dcRockTex
   // la galerie : anneaux irréguliers (voûte en arc, sol presque plat), normales vers l'intérieur
   for(let i=0;i<=NS;i++){const s=S0+(S1-S0)*i/NS,[lat,fy,w,h]=grAt(s),[cx,cz]=grP(s,lat),y=GR.y0+fy,ring=[];
     const dep=Math.max(0,s);for(let j=0;j<NR;j++){const th=j/NR*6.2832,c=Math.cos(th),sn=Math.sin(th),n=dFbm(s*.35+c*1.3,sn*1.3+s*.2,3)-.5,n2=dNoise(s*1.1+j*.37,j*.21);
-      const nk=s<9?.1+.25*Math.max(0,(s-6)/3):.35;let lx=c*w/2*(1+n*nk+n2*.08),ly=sn>0?sn*h*(1+n*.3)+ (n2-.5)*.25:sn*.18+(n2-.5)*.06;if(sn<0)lx=c*w/2*(1+n*.12);
+      const nk=s<9?.1+.25*Math.max(0,(s-6)/3):.35;let lx=c*w/2*(1+n*nk+n2*.08),ly=sn>0?sn*h*(1+n*.3)+ (n2-.5)*.25:sn*.18+(n2-.5)*.06;if(sn<0)lx=c*w/2*(1+n*.12);const gm=typeof grMod36==="function"?grMod36(s,lat,w,h,c,sn,lx,ly):[lx,ly,1,1,1];lx=gm[0];ly=gm[1];
       const x=cx+GR.v[0]*lx,z=cz+GR.v[1]*lx;
       // assombrissement avec la profondeur (pas de lumière directe au fond), salle éclairée par le puits
       const lit=Math.max(Math.exp(-dep/6.5),.05+.55*Math.exp(-Math.pow((s-45)/5.5,2))*(sn<0?1:.6));const mo=s<5&&sn>-.2?.45*(1-Math.max(0,s)/5):0;const v=(.55+n2*.5)*lit;
-      ring.push([x,y+ly,z,v*(1-mo*.3),v*(1+mo*.15),v*(1-mo*.45)])}rings.push(ring)}
+      ring.push([x,y+ly,z,v*(1-mo*.3)*gm[2],v*(1+mo*.15)*gm[3],v*(1-mo*.45)*gm[4]])}rings.push(ring)}
   for(let i=0;i<NS;i++)for(let j=0;j<NR;j++){const a=rings[i][j],b=rings[i][(j+1)%NR],c=rings[i+1][(j+1)%NR],d=rings[i+1][j],b0=G.p.length/3,s0=S0+(S1-S0)*i/NS,s1=S0+(S1-S0)*(i+1)/NS;
     for(const[q,uu,vv]of[[a,s0/3,j/NR*6],[d,s1/3,j/NR*6],[c,s1/3,(j+1)/NR*6],[b,s0/3,(j+1)/NR*6]])G.vtx(q[0],q[1],q[2],0,1,0,uu,vv,[q[3],q[4],q[5]]);G.i.push(b0,b0+1,b0+2,b0,b0+2,b0+3)}
   const geo=G.geo();geo.computeVertexNormals();
@@ -22233,10 +22233,16 @@ async function frkLoad(){if(FRK.loading||!PNJ.ready||!PNJ.srcHips)return;FRK.loa
 const _frq=new THREE.Quaternion(),_frv=new THREE.Vector3();
 function frkKey(n){return n.replace(/^(mixamorig\d*|frk):?/,"")}
 // repos de la source (squelette des animations PNJ) : mesuré une fois
-function frkSrcRest(){if(FRK.R)return FRK.R;const ga=FRK.ga;if(!ga||ga.animations!==PNJ.clipsSrc)return null;const B={};ga.scene.traverse(o=>{if(o.isBone&&!B[a2k(o.name)])B[a2k(o.name)]=o});ga.scene.updateMatrixWorld(true);const R=a2RestOf(B);R.B=B;return FRK.R=R}
+function frkSrcRest(){if(FRK.R)return FRK.R;const ga=FRK.ga;if(!ga||ga.animations!==PNJ.clipsSrc)return null;const B={};ga.scene.traverse(o=>{if(o.isBone&&!B[a2k(o.name)])B[a2k(o.name)]=o});ga.scene.updateMatrixWorld(true);const R=a2RestOf(B);R.B=B;frkDirs(R);return FRK.R=R}
+// direction de repos de chaque os (vers son enfant), calculée de la même façon pour la source et pour Charbel :
+// sert à aligner les bras (pose en A chez Charbel) et les jambes sur la pose de la source
+function frkDirs(T){const B=T.B,CH={Hips:"Spine",Spine:"Spine1",Spine1:"Spine2",Spine2:"Neck",Neck:"Head"};for(const S of["Left","Right"]){Object.assign(CH,{[S+"Shoulder"]:S+"Arm",[S+"Arm"]:S+"ForeArm",[S+"ForeArm"]:S+"Hand",[S+"Hand"]:S+"HandMiddle1",[S+"UpLeg"]:S+"Leg",[S+"Leg"]:S+"Foot",[S+"Foot"]:S+"ToeBase"});
+    for(const f of["Thumb","Index","Middle","Ring","Pinky"])for(const i of[1,2])CH[S+"Hand"+f+i]=S+"Hand"+f+(i+1)}
+  for(const k in CH){const c=CH[k];if(B[k]&&B[c]&&T.P[k]&&T.P[c]){const d=T.P[c].clone().sub(T.P[k]);if(d.lengthSq()>1e-8)T.dir[k]=d.normalize()}}}
 // repos de Charbel : seuls les os « frk… » sont animés ; les autres gardent leur rotation de repos
 function frkTgtRest(t){if(t.frkT)return t.frkT;const root=t.root,B={};root.updateMatrixWorld(true);root.traverse(o=>{if(o.isBone&&/^frk/.test(o.name)){const k=frkKey(o.name);if(!B[k])B[k]=o}});
   const T=a2RestOf(B);T.B=B;T.par={};T.LX={};
+  frkDirs(T);
   for(const k in B){let p=B[k].parent;while(p&&!(p.isBone&&/^frk/.test(p.name)&&B[frkKey(p.name)]===p))p=p.parent;const pk=p?frkKey(p.name):null;T.par[k]=pk;
     if(pk&&B[k].parent!==B[pk]){const a=B[pk].getWorldQuaternion(new THREE.Quaternion()).invert(),b=B[k].parent.getWorldQuaternion(new THREE.Quaternion());T.LX[k]=a.multiply(b).invert()}}
   return t.frkT=T}
@@ -22360,6 +22366,52 @@ function cv36Wake(){CV36.on=true;CV36.seat=true;G.flags.cave36=1;grFrame();GR.in
   if(CV36.ready&&PNJ.tpl.cv_clown){go();return}
   const el=document.getElementById("dc-eyes");if(el){el.style.display="block";const m=el.querySelector(".m");if(m)m.style.display="none";el.querySelector(".t").style.height="52%";el.querySelector(".b").style.height="52%"}
   CV36.wait=true;const t0=performance.now();cv36Load();const iv=setInterval(()=>{if(CV36.ready||CV36.err||performance.now()-t0>45000){clearInterval(iv);CV36.wait=false;if(CV36.ready)go();else{if(el)el.style.display="none";toast("Tu reprends connaissance au pied du rocher… L’archère a disparu.")}}},150)}}
+
+/* ===================== maj-36 : la grotte du Danxomè — recoins, et les quatre symboles gravés dans la paroi =====================
+   Recoins : la paroi de la galerie et de la salle se creuse par endroits (niches arrondies, plus sombres au fond), on peut y entrer.
+   Symboles : ils ne sont plus sur une stèle posée au sol, ils sont gravés sur un pan de paroi dressé (aplani, plus clair) de la salle. */
+// s : centre le long de la galerie, side : +1 droite / -1 gauche, len : longueur, d : profondeur, h : hauteur
+const GR36={N:[{s:11.6,side:1,len:3.0,d:1.6,h:2.2},{s:18.6,side:-1,len:3.4,d:2.2,h:2.3},{s:26.0,side:1,len:4.2,d:2.8,h:2.5},{s:32.6,side:-1,len:2.8,d:1.6,h:2.1},
+    {s:39.2,side:-1,len:3.0,d:2.0,h:2.6},{s:49.6,side:1,len:3.6,d:2.4,h:2.8}],
+  F:{s0:42.35,s1:45.65,side:-1},PS:44,PH:.95,PW:2.45,ok:null};
+function gr36Lp(){const c=grAt(GR36.PS);return c[0]-c[2]/2*.985}
+// une niche n'est creusée que si la colline au-dessus est assez épaisse (jamais de trou vers le dehors)
+function gr36Ok(){if(GR36.ok)return GR36.ok;GR36.ok=GR36.N.map(n=>{try{for(let k=-1;k<=1;k++){const s=n.s+k*n.len/2*.9,c=grAt(s),l=c[0]+n.side*(c[2]/2+n.d+.3),[x,z]=grP(s,l);if(dGYraw(x,z)<GR.y0+c[1]+n.h+1.4)return false}return true}catch(e){return false}});return GR36.ok}
+// profondeur de la niche au point (s, hauteur hv) du côté side
+function gr36Push(s,side,hv){const ok=gr36Ok();let best=0;for(let i=0;i<GR36.N.length;i++){const n=GR36.N[i];if(!ok[i]||n.side!==side)continue;const u=(s-n.s)/(n.len/2);if(Math.abs(u)>=1)continue;const a=Math.sqrt(1-u*u),top=n.h*(.55+.45*a);if(hv>=top)continue;const wh=hv<=0?1:Math.sqrt(1-Math.pow(hv/top,2));const p=n.d*Math.pow(a,.7)*wh;if(p>best)best=p}return best}
+// appelée pour chaque sommet de la paroi pendant la construction : [lx, ly, r, g, b]
+function grMod36(s,lat,w,h,c,sn,lx,ly){let r=1,g=1,b=1;const side=c>0?1:-1,hv=Math.max(0,ly);
+  try{if(Math.abs(c)>.35){const p=gr36Push(s,side,hv)*Math.pow(Math.abs(c),.5);if(p>0){lx+=side*p;const k=Math.min(1,p/2.2);r=g=b=1-.5*k}}
+    // pan de paroi dressé pour les symboles : plan vertical, pierre plus claire, bords fondus dans la roche
+    const F=GR36.F;if(side===F.side&&c<-.5&&s>F.s0-1&&s<F.s1+1){const ws=Math.min(1,Math.max(0,(s-(F.s0-1))/1),Math.max(0,((F.s1+1)-s)/1)),e=ws*ws*(3-2*ws),wh=1-Math.min(1,Math.max(0,(hv-2.15)/1.1)),f=e*wh*wh;
+      if(f>0){const tl=gr36Lp()-lat;lx+=(tl-lx)*f;const pale=f*(s>F.s0-.2&&s<F.s1+.2&&hv<1.9?1:.55);r*=1+.95*pale;g*=1+.85*pale;b*=1+.62*pale}}}catch(e){}
+  return[lx,ly,r,g,b]}
+// marcher dans les recoins : sol et murs
+function gr36Lim(s,side){const c=grAt(s);return c[2]/2-.5+Math.max(0,gr36Push(s,side,0)*.92-.25)}
+{const o=collide;collide=function(x,y){if(typeof DAH!=="undefined"&&DAH.on&&GR.built&&GR.in){const lx=x*K-DAH.O.x,lz=y*K-DAH.O.z,p=grProj(lx,lz);
+    if(p.s>-3.2&&p.s<54.5&&Math.abs(p.l)>p.c[2]/2-.5){const side=p.l>0?1:-1;if(Math.abs(p.l)<gr36Lim(p.s,side)){for(const q of GR.props)if(Math.hypot(lx-q[0],lz-q[1])<q[2])return true;
+        if(typeof CV36!=="undefined"&&CV36.npcs)for(const n of CV36.npcs)if(n.p.grp.visible&&Math.hypot(x*K-n.p.x,y*K-n.p.z)<.55)return true;return false}}}
+  return o(x,y)}}
+{const o=groundY;groundY=function(x,z){if(typeof DAH!=="undefined"&&DAH.on&&GR.built&&GR.in){const p=grProj(x-DAH.O.x,z-DAH.O.z);if(p.s>-3&&p.s<57&&Math.abs(p.l)>=p.c[2]/2+1&&Math.abs(p.l)<gr36Lim(p.s,p.l>0?1:-1)+.6)return GR.y0+p.c[1]}return o(x,z)}}
+// la caméra ne passe jamais derrière la paroi (dans un recoin, elle reste dans la galerie, à l'entrée de la niche)
+{const o=updateCamera;updateCamera=function(dt){o(dt);try{if(!DAH.on||!GR.in||CINE.on||!GR.built)return;
+    // le joueur est entré dans un recoin : la caméra se place de l'autre côté de la galerie, face à l'ouverture (on le voit toujours)
+    const pp=GR.ps;if(pp){const side=pp.l>0?1:-1,e=Math.abs(pp.l)-(pp.c[2]/2-.7),k0=gr36Push(pp.s,side,0)>.3?Math.min(1,Math.max(0,e/.9)):0;GR36.k=(GR36.k||0)+(k0-(GR36.k||0))*Math.min(1,dt*4);
+      if(GR36.k>.01){const sc=pp.s-.9,c=grAt(sc),[x,z]=grP(sc,c[0]-side*c[2]*.18),t=new THREE.Vector3(DAH.O.x+x,GR.y0+c[1]+Math.min(1.75,c[3]*.55),DAH.O.z+z);camera.position.lerp(t,GR36.k*GR36.k*(3-2*GR36.k));if(GR.cam&&GR36.k>.5)GR.cam.copy(camera.position);camera.lookAt(P.x*K,grFloor(pp.s)+1.15,P.y*K)}}
+    const cx=camera.position.x-DAH.O.x,cz=camera.position.z-DAH.O.z,p=grProj(cx,cz),side=p.l>0?1:-1,fy=GR.y0+p.c[1],hv=camera.position.y-fy;
+    const lim=p.c[2]/2*Math.sqrt(Math.max(.15,1-Math.pow(Math.max(0,hv)/p.c[3],2)))-.45+gr36Push(p.s,side,hv)*.85;if(Math.abs(p.l)<=lim)return;
+    const l=p.c[0]+side*lim,[x,z]=grP(p.s,l);camera.position.x=DAH.O.x+x;camera.position.z=DAH.O.z+z;if(GR.cam){GR.cam.x=camera.position.x;GR.cam.z=camera.position.z}camera.lookAt(P.x*K,grFloor(GR.ps?GR.ps.s:p.s)+1.3,P.y*K)}catch(e){}}}
+// les symboles gravés dans la paroi (la stèle posée au sol n'est plus construite)
+symCave=function(){if(SYMS.cave||typeof GR==="undefined"||!GR.built||!GR.u||typeof DAH==="undefined"||!DAH.g)return;const s=GR36.PS,c=grAt(s),[x,z]=grP(s,gr36Lp()+.022),y=GR.y0+c[1];
+  const m=new THREE.MeshStandardMaterial({map:symTx("e"),normalMap:symTx("n"),normalScale:new THREE.Vector2(1.6,1.6),transparent:true,depthWrite:false,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(GR36.PW,GR36.PW*307/1024),m);face.position.set(x,y+GR36.PH,z);face.rotation.y=Math.atan2(GR.v[0],GR.v[1]);face.renderOrder=2;face.receiveShadow=true;DAH.g.add(face);SYMS.cave=face};
+// quelques vestiges au fond des recoins (jarres, pierres) : un seul maillage
+{const o=grBuild;grBuild=function(){const was=GR.built;o();if(was||!GR.built)return;try{const ok=gr36Ok(),J=new DGeo(),R=dRng(3636),cl=[.42,.26,.16];
+    GR36.N.forEach((n,i)=>{if(!ok[i])return;const c=grAt(n.s),y=GR.y0+c[1];
+      const pt=(ds,dl)=>grP(n.s+ds,c[0]+n.side*(c[2]/2+dl));
+      if(i===2||i===5){for(let k=0;k<(i===2?3:2);k++){const[x,z]=pt((k-1)*.65,n.d*.55+(k%2)*.25),hh=.48+R()*.25;J.cyl(x,y,z,x,y+hh*.6,z,.16,.27,12,1,cl);J.cyl(x,y+hh*.6,z,x,y+hh,z,.27,.1,12,1,cl);J.cyl(x,y+hh,z,x,y+hh+.07,z,.1,.12,12,1,cl);GR.props.push([x,z,.3])}}
+      for(let k=0;k<4;k++){const[x,z]=pt((R()-.5)*n.len*.6,n.d*(.35+R()*.4));const r=.1+R()*.14;J.cyl(x,y-.02,z,x,y+r*.9,z,r,r*.5,7,1,[.45,.42,.38])}});
+    const jm=new THREE.Mesh(J.geo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,map:DAH.tex.thatch}));jm.receiveShadow=true;DAH.g.add(jm);GR36.props=jm}catch(e){console.warn("grotte 36",e)}}}
 
 /*ILE-END*/
 </script>
