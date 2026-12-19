@@ -6,7 +6,7 @@
 <style>html,body{background:#0A1026;margin:0}</style>
 <meta name="color-scheme" content="dark">
 <link rel="preload" href="data/img-3b656d3569.webp" as="image" fetchpriority="high">
-<script>window.__JEU=fetch("data/jeu.22f66dfc13.js").then(function(r){if(!r.ok)throw new Error(r.status);return r.text()});window.__JEU.catch(function(){});</script>
+<script>window.__JEU=fetch("data/jeu.1f0cca1ddf.js").then(function(r){if(!r.ok)throw new Error(r.status);return r.text()});window.__JEU.catch(function(){});</script>
 <meta name="description" content="Dahomey Rising · La Porte du Non-Retour : un jeu en 3D à jouer dans le navigateur, du Cotonou d’aujourd’hui au royaume du Danxomè.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dahomey Rising">
@@ -241,7 +241,7 @@ t=setTimeout(next,7000)})()</script><div class="dr-art"><div class="dr-barw"><di
 
 <div id="create" hidden>
   <h1 class="logo brush">Dahomey Rising</h1>
-  <p class="sub brush">La Porte du Non-Retour</p>
+  <style>#create s.nr{text-decoration:none;position:relative;display:inline-block}#create s.nr::after{content:"";position:absolute;left:-8%;right:-8%;top:50%;height:.14em;margin-top:-.07em;background:#C8332A;border-radius:.1em;box-shadow:0 1px 0 rgba(0,0,0,.35);transform:rotate(-9deg) scaleX(0);transform-origin:0 50%;animation:nr37 .45s .35s cubic-bezier(.6,0,.25,1) forwards}@keyframes nr37{to{transform:rotate(-9deg) scaleX(1)}}@media (prefers-reduced-motion:reduce){#create s.nr::after{animation:none;transform:rotate(-9deg)}}</style><p class="sub brush">La Porte du <s class="nr">Non</s>-Retour</p>
   <div class="cpanel">
     <h3><label for="pname">Prénom</label></h3>
     <input id="pname" maxlength="16" placeholder="ex. Koffi, Sèna, Bénédicte" autocomplete="off">
@@ -257,7 +257,7 @@ t=setTimeout(next,7000)})()</script><div class="dr-art"><div class="dr-barw"><di
     <div id="row-botcol"><h3>Couleur du bas</h3><div class="opts" id="o-botcol"></div></div>
     <h3>Accessoires</h3><div class="opts" id="o-acc"></div>
     <div class="go">
-      <button class="btn" id="b-start">Entrer dans Cotonou</button>
+      <button class="btn" id="b-start">Commencer une partie</button>
       <button class="btn alt" id="b-load" hidden>Continuer ma partie</button>
     </div>
     <p class="help">Clavier : ZQSD ou flèches, E pour agir, souris pour la caméra. Téléphone : joystick, glisser et bouton AGIR.</p>
@@ -311,7 +311,7 @@ const DATA_ONLINE={village:"/_blob/460427a0b2cfa153674b7916ec14fb23",enfants1:"/
   const viaScript=(n)=>new Promise((ok,ko)=>{const sc=document.createElement("script");sc.src="data/"+n+".js";sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
   const viaFetch=async(n,v)=>{const u=DATA_ONLINE[n];if(!u)throw new Error("adresse inconnue pour "+n);const r=await fetch(u);if(!r.ok)throw new Error(n+" : "+r.status);window[v]=await r.json()};
   const svRestore=async()=>{try{if(localStorage.getItem("cotonou3d-reel"))return;const db=await new Promise((ok,ko)=>{const r=indexedDB.open("cotonou3d",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>ok(r.result);r.onerror=ko});const v=await new Promise(ok=>{const t=db.transaction("s","readonly").objectStore("s").get("main");t.onsuccess=()=>ok(t.result);t.onerror=()=>ok(null)});db.close();if(v)localStorage.setItem("cotonou3d-reel",v)}catch(e){}};
-  const boot=async()=>{let code;try{code=await window.__JEU}catch(e){code=null}if(code==null){try{const r=await fetch("data/jeu.22f66dfc13.js");if(!r.ok)throw new Error(r.status);code=await r.text()}catch(e){msg("Chargement impossible. Vérifie ta connexion puis recharge la page.");console.error(e);return}}const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc)};
+  const boot=async()=>{let code;try{code=await window.__JEU}catch(e){code=null}if(code==null){try{const r=await fetch("data/jeu.1f0cca1ddf.js");if(!r.ok)throw new Error(r.status);code=await r.text()}catch(e){msg("Chargement impossible. Vérifie ta connexion puis recharge la page.");console.error(e);return}}const sc=document.createElement("script");sc.textContent=code;document.body.appendChild(sc)};
   (async()=>{const T0=performance.now();const BT=DATA_PARTS.reduce((t,[n])=>t+(WD_MAN[n]?WD_MAN[n].s:0),0);const tick=setInterval(()=>{const bd=Math.min(BT,DATA_PARTS.reduce((t,[n])=>t+(WD_OK[n]&&WD_MAN[n]?WD_MAN[n].s:(WD_FB[n]||0)),0));if(BT){msg("Chargement : "+(bd/1048576).toFixed(0)+" / "+(BT/1048576).toFixed(0)+" Mo");if(window.drLoad)drLoad(.04+.66*bd/BT)}},150);
     /* démarrage rapide : seules les données du menu sont attendues ; tout le reste se télécharge aussitôt en arrière-plan, le village d'abord */
     try{const pp=Promise.all(DATA_PARTS.map(([n,v,opt])=>window[v]!==undefined?0:wdLoad(n).then(d=>{window[v]=d}).catch(e=>{if(!opt)throw e;console.warn("donnée optionnelle absente :",n)})));await pp;(function w(){if(window.wdBack)wdBack();else setTimeout(w,30)})()}
