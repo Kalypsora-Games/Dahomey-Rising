@@ -9,3 +9,7 @@
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
+/musique/playlist.js
+  Cache-Control: no-cache
+/musique/*
+  Cache-Control: public, max-age=86400
